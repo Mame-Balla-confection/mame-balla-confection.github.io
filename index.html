@@ -829,7 +829,7 @@ Object.assign(CONFIG,ADM.cfg||{});if(!CONFIG.atelierVideo)CONFIG.atelierVideo="m
 (ADM.added||[]).forEach(p=>P.push({sizes:AD,perso:[],price:null,stock:null,...p}));
 // Produits supprimés par l'admin
 // Produits retirés du catalogue (doublons), pour tous les visiteurs.
-["p3","s3","s4","o2"].forEach(id=>{const k=P.findIndex(p=>p.id===id);if(k>=0)P.splice(k,1)});
+["p3","s1","s3","s4","o2"].forEach(id=>{const k=P.findIndex(p=>p.id===id);if(k>=0)P.splice(k,1)});
 (ADM.removed||[]).forEach(id=>{const k=P.findIndex(p=>p.id===id);if(k>=0)P.splice(k,1)});
 P.forEach(p=>Object.assign(p,(ADM.prod||{})[p.id]||{}));
 RAYONS.find(r=>r.id==="tissus").hidden=!CONFIG.tissusVisible;
