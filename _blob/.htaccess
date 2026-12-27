@@ -1,0 +1,9 @@
+<FilesMatch "^[0-9a-f]{32}$">
+  ForceType image/jpeg
+</FilesMatch>
+<Files "1bb2cbf95092e8badbfa6215b7c53f09">
+  ForceType image/svg+xml
+</Files>
+<Files "6999a64cb4ad35cde6ef6a56de8488fd">
+  ForceType image/svg+xml
+</Files>

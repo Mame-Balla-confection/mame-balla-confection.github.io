@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script>window.MBC_MODE="client";</script>
+<script>
+// Synchronisation avec le serveur MBC (api/). Sans serveur, le site fonctionne en local comme la maquette.
+(function(){
+  var LISTS={mbc_orders:"order",mbc_devis:"devis",mbc_avis:"avis"},KEYS=["mbc_orders","mbc_devis","mbc_avis","mbc_stock","mbc_admin"];
+  function J(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+  try{var x=new XMLHttpRequest();x.open("GET","api/state.php",false);x.send();
+    if(x.status===200){var r=JSON.parse(x.responseText),d=r.data||{};window.MBC_API=true;window.MBC_T=r.t;window.MBC_ISADMIN=!!r.admin;
+      if(MBC_MODE==="admin"&&r.admin){KEYS.forEach(function(k){if(d[k]!=null)localStorage.setItem(k,JSON.stringify(d[k]));else localStorage.removeItem(k)})}
+      else{if(d.mbc_admin)localStorage.setItem("mbc_admin",JSON.stringify(d.mbc_admin));else localStorage.removeItem("mbc_admin");
+        localStorage.setItem("mbc_avis",JSON.stringify(d.mbc_avis_pub||[]))}}}catch(e){}
+  if(!window.MBC_API)return;
+  var prev={};Object.keys(LISTS).forEach(function(k){prev[k]=(J(k)||[]).length});
+  var timers={};
+  function post(u,b){return fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(b)})}
+  window.MBC_POST=post;
+  window.MBC_SYNC=function(k,v){
+    if(MBC_MODE!=="admin"){if(LISTS[k]&&Array.isArray(v)&&v.length>prev[k]){post("api/submit.php",{kind:LISTS[k],item:v[v.length-1]})}if(LISTS[k])prev[k]=(v||[]).length;return}
+    if(!window.MBC_ISADMIN||KEYS.indexOf(k)<0)return;
+    clearTimeout(timers[k]);timers[k]=setTimeout(function(){post("api/save.php",{key:k,value:J(k),since:window.MBC_T}).then(function(r){if(r.status===401)location.reload()})},500)};
+  // L'administration récupère les nouvelles commandes et demandes toutes les minutes.
+  if(MBC_MODE==="admin"&&window.MBC_ISADMIN)setInterval(function(){
+    if(document.querySelector(".sheet.on"))return;
+    fetch("api/state.php",{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(r){if(!r.admin)return;var ch=false;
+      Object.keys(LISTS).forEach(function(k){var n=JSON.stringify(r.data[k]||[]);if(n!==localStorage.getItem(k)){localStorage.setItem(k,n);ch=true}});
+      if(ch&&window.MBC_REFRESH)MBC_REFRESH()}).catch(function(){})},60000);
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MBC – Mame Balla Confection | Tenues professionnelles, scolaires et sportives</title>
+<meta name="claude:search" content="Maquette du site boutique de MBC, Mame Balla Confection, atelier de confection d'uniformes à Pikine. On parcourt des rayons de tenues professionnelles, scolaires, sportives, tactiques, polos et casquettes, on remplit un panier et on envoie sa commande ou une demande de devis par WhatsApp. Fond vert profond, accents dorés et photos des réalisations de l'atelier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Asap:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--g:#183C31;--g2:#0F2A22;--gold:#D4AD65;--cream:#FDF5E8;--lin:#EADDC4;--ink:#1B2A24;--mut:#C9D3CC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--g);color:var(--cream);font:16px/1.55 Asap,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h2{font-size:clamp(30px,4.4vw,46px)}
+a{color:var(--gold)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:var(--g2);font:600 16px Asap,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--cream)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.patch{background:var(--lin);padding:10px;border-radius:12px;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.patch::after{content:"";position:absolute;inset:5px;border:2px dashed #9A7A3C;border-radius:9px;pointer-events:none}
+.patch img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.ph{position:relative;overflow:hidden;background:var(--g2);padding:0}
+.ph .pm{position:absolute;inset:0;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 40%,rgba(0,0,0,.35) 75%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 40%,rgba(0,0,0,.35) 75%,transparent 100%)}
+.ph .pm img{width:100%;height:100%;object-fit:cover;opacity:.55;animation:drone 34s ease-in-out infinite alternate}
+#realBg img,#realBg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+#realBg .on{opacity:.6}
+.ph .wrap{position:relative;padding-top:clamp(70px,12vw,130px);padding-bottom:56px}
+.ph .kick{display:inline-flex;background:rgba(15,42,34,.7);border:1px solid rgba(212,173,101,.5);color:var(--gold);font-weight:600;font-size:14px;padding:7px 14px;border-radius:999px;margin-bottom:14px}
+.ph h1{font-size:clamp(38px,5.6vw,64px);text-shadow:0 2px 20px rgba(0,0,0,.4)}
+.ph h1 em{font-style:italic;font-weight:500;color:var(--gold)}
+.ph .dvbtn{margin-top:20px;background:rgba(15,42,34,.6);min-height:44px}
+.ph p{color:#E9EFEA;font-size:17px;max-width:36em;margin:14px 0 0;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+.seamed{position:relative;background-image:linear-gradient(180deg,var(--prev) 0,var(--prev) 6px,transparent 72px)!important}
+.promo.seamed,.story.seamed,.devis.seamed,.avis.seamed,.shop.seamed{padding-top:88px}
+.seamed::before{content:"";position:absolute;left:0;right:0;top:18px;height:2px;background:repeating-linear-gradient(90deg,var(--stitch,#D4AD65) 0 14px,transparent 14px 24px);opacity:.85;pointer-events:none;z-index:1}
+.seamed::after{content:"";position:absolute;left:0;right:0;top:20px;height:2px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 14px,transparent 14px 24px);pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:rgba(15,42,34,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(212,173,101,.35)}
+.bar{display:flex;align-items:center;gap:18px;min-height:68px}
+.bar img{height:40px;width:auto;display:block}
+.marq{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marq div{display:flex;width:max-content;animation:marq 26s linear infinite}
+.marq span{white-space:nowrap;padding-right:48px;font-family:'Playfair Display',serif;font-size:19px;color:var(--cream)}
+.marq i{color:var(--gold);font-style:italic}
+@keyframes marq{to{transform:translateX(-50%)}}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{color:var(--cream);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+nav a:hover{background:rgba(255,255,255,.08)}
+nav a[aria-current=page]{color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+.view[hidden]{display:none!important}
+.tabs{display:none}
+@media(max-width:820px){.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(15,42,34,.97);border-top:1px solid rgba(212,173,101,.4);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.tabs a,.tabs button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;color:var(--mut);font:500 12px Asap;border-radius:10px;position:relative}.tabs [aria-current=page]{color:var(--gold)}.tabs svg{width:24px;height:24px}.tabs b{position:absolute;top:2px;right:calc(50% - 22px);background:var(--gold);color:var(--g2);border-radius:999px;min-width:18px;height:18px;font-size:11px;display:grid;place-items:center}body{padding-bottom:72px}}
+.cartbtn{position:relative;min-height:48px;min-width:48px;padding:0 16px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--cream);font:600 15px Asap;cursor:pointer;display:flex;align-items:center;gap:8px}
+.cartbtn b{background:var(--gold);color:var(--g2);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+@media(min-width:1100px){.marq{max-width:420px}}@media(max-width:1099px) and (min-width:821px){.marq{display:none}}
+@media(max-width:820px){nav:not(.tabs){display:none}.cartbtn{display:none}.marq span{font-size:17px}}
+</style>
+<header><div class="wrap bar">
+<a href="#accueil" aria-label="MBC, accueil"><img src="_blob/6999a64cb4ad35cde6ef6a56de8488fd.svg" alt="MBC"></a>
+<div class="marq" aria-label="Mame Balla Confection, portez vos couleurs"><div aria-hidden="true"><span>Mame Balla Confection · <i>Portez vos couleurs</i> · Couture · Broderie · Sublimation · DTF</span><span>Mame Balla Confection · <i>Portez vos couleurs</i> · Couture · Broderie · Sublimation · DTF</span></div></div>
+<nav aria-label="Navigation principale"><a href="#accueil">Accueil</a><a href="#boutique">Boutique</a><a href="#realisations">Réalisations</a><a href="#atelier">L'atelier</a></nav>
+<button class="cartbtn" id="openCart" aria-label="Ouvrir le panier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Panier <b id="count">0</b></button>
+</div></header>
+
+<style>
+.hero{position:relative;overflow:hidden;background:var(--g2);min-height:min(88vh,760px);display:flex;align-items:flex-end}
+.hero .media{position:absolute;inset:0;overflow:hidden}
+.hero .mv{position:absolute;inset:0;animation:drone 30s ease-in-out infinite alternate;transform-origin:50% 45%}
+.hero .media img,.hero .media video{width:100%;height:100%;object-fit:cover;object-position:27% 50%;display:block}
+.pin{all:unset;cursor:pointer;position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:3}
+.pin:focus-visible span{outline:3px solid var(--cream)}
+.pin small{margin-top:2px;background:var(--gold);color:var(--g2);font:600 12px Asap;padding:2px 8px;border-radius:999px}
+.pin span{background:var(--g2);color:var(--cream);font:italic 600 16px 'Playfair Display',serif;padding:6px 14px;border-radius:6px;outline:2px dashed var(--gold);outline-offset:-5px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.pin svg{margin-top:2px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4));animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes drone{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.16) translate(-2%,-1.5%)}}
+.hero .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(15,42,34,0) 25%,rgba(15,42,34,.55) 55%,rgba(15,42,34,.9) 100%),linear-gradient(180deg,rgba(15,42,34,0) 60%,rgba(15,42,34,.7) 100%)}
+.hero .in{position:relative;width:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:32px;align-items:end;padding:120px 20px 56px}
+.hero .txt{grid-column:2}
+.hero .in{pointer-events:none}.hero .in a,.hero .in button,.hero .txt{pointer-events:auto}
+.hero .stack{display:none}
+.hero p.lead{font-size:18px;color:#E9EFEA;max-width:34em;margin:16px 0 26px;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.hero .kick{display:inline-flex;gap:8px;align-items:center;background:rgba(15,42,34,.7);border:1px solid rgba(212,173,101,.5);color:var(--gold);font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;margin-bottom:16px}
+.hero h1{font-size:clamp(42px,6.4vw,76px);text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.hero h1 em{font-style:italic;font-weight:500;color:var(--gold)}
+.hero .txt>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+.hero .txt>*:nth-child(2){animation-delay:.12s}.hero .txt>*:nth-child(3){animation-delay:.24s}.hero .txt>*:nth-child(4){animation-delay:.36s}.hero .txt>*:nth-child(5){animation-delay:.48s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.hero .btn.ghost{background:rgba(15,42,34,.55)}
+.svc{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;color:var(--gold);font-family:'Playfair Display',serif;font-style:italic;font-size:20px}
+.stack{position:relative;height:300px}
+.stack .patch{position:absolute;width:62%;height:78%;animation:float 7s ease-in-out infinite alternate}
+.stack .p1{left:0;top:6%;transform:rotate(-4deg)}
+.stack .p2{right:0;bottom:0;transform:rotate(3deg);animation-delay:-3.5s}
+@keyframes float{to{translate:0 -10px}}
+.place{position:absolute;left:20px;top:24px;color:#E9EFEA;font-size:13px;background:rgba(15,42,34,.6);padding:6px 12px;border-radius:999px}
+@media(max-width:820px){.hero{display:block;min-height:0}.hero .media{position:relative;height:64vh;min-height:400px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,rgba(0,0,0,.55) 74%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 52%,rgba(0,0,0,.55) 74%,transparent 100%)}.hero .shade{display:none}.hero .in{grid-template-columns:minmax(0,1fr);margin-top:-110px;padding-top:0;padding-bottom:36px}.hero .txt{grid-column:1}.svc{font-size:17px;gap:6px 16px}.hero p.lead{font-size:16px}.stack{display:none}.place{left:12px;right:auto;top:12px}}
+</style>
+<section class="hero view" id="v-accueil" data-view="accueil">
+<div class="media"><div class="mv" id="heroMedia"><img id="heroImg" src="_blob/63baca21cad26f47f7a308297398fc04" alt="Vue du ciel des deux bassins de Tivaouane-Diacksao et du quartier"><button class="pin" id="pin" aria-label="Atelier MBC : obtenir l'itinéraire"><span>Atelier MBC</span><svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43 C17 43 3 26 3 16 A14 14 0 0 1 31 16 C31 26 17 43 17 43 Z" fill="#0F2A22" stroke="#D4AD65" stroke-width="2.5"/><circle cx="17" cy="16" r="6" fill="#D4AD65"/></svg><small>Y aller</small></button></div></div>
+<div class="shade" aria-hidden="true"></div>
+<span class="place">Le bassin de Tivaouane-Diacksao, vu du ciel</span>
+<div class="wrap in">
+<div class="txt">
+<div class="kick">Atelier de confection · Pikine, face au bassin</div>
+<h1>Vos tenues, <em>du tissu à la finition</em></h1>
+<p class="lead">Uniformes professionnels, scolaires et sportifs, tenues tactiques, polos et casquettes. Entrez dans nos rayons, choisissez vos modèles et envoyez votre commande en un message.</p>
+<div class="acts"><a class="btn" href="#boutique">Entrer dans la boutique</a><button class="btn ghost" type="button" data-guide="1">M'aider à choisir</button></div>
+<div class="svc" aria-label="Savoir-faire"><span>Couture</span><span>Broderie</span><span>Sublimation</span><span>DTF</span></div>
+</div>
+<div class="stack" aria-hidden="true">
+<div class="patch p1"><img src="_blob/5a1533ae461722d9e567f9837b424c21" alt=""></div>
+<div class="patch p2"><img src="_blob/8e50c2f6f639b59177b7dbdaa4a8236c" alt=""></div>
+</div>
+</div>
+</section>
+<style>
+.story{background:var(--cream);color:var(--ink);padding:56px 0}
+.story .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:center}
+.story h2{color:var(--g)}
+.story p{font-size:17px;color:#33443C;margin:14px 0 0;max-width:62em}
+.story .pts{display:grid;gap:14px}
+.story .pts>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;background:#fff;border-radius:14px;padding:12px 16px 12px 12px;border:1px solid #E6DCC8}
+.story .th2{width:72px;height:72px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #E6DCC8}
+.story .th2 svg,.story .th2 img{display:block;width:100%;height:100%;object-fit:cover}
+.story .pts b{display:block;color:var(--g);font-size:17px}
+.story .pts span{color:#4A5A52;font-size:15px}
+.story .pts b{display:block;color:var(--g);font-size:17px}
+.story .pts span{color:#4A5A52;font-size:15px}
+.nav2{background:var(--g);padding:44px 0}
+.nav2 .top{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+@media(max-width:900px){.chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.rail{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;min-height:0!important;padding:0!important;border-radius:16px!important;border:1.5px solid rgba(212,173,101,.45)!important;background:linear-gradient(180deg,#F4EFE6,#EAE1CF)!important;color:var(--g)!important;text-decoration:none;overflow:hidden;position:relative;transition:transform .25s,box-shadow .25s}
+.rail:hover,.rail:focus-visible{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.25);outline:none}
+.rail:focus-visible{box-shadow:0 0 0 3px var(--gold)}
+.rail .rod{position:relative;height:30px;margin:14px 12px 0}
+.rail .rod::before{content:"";position:absolute;left:0;right:0;top:10px;height:6px;border-radius:6px;background:linear-gradient(180deg,#E8C98A,#B88E43);box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.rail .rod::after,.rail .rod i{content:"";position:absolute;top:4px;width:6px;height:26px;border-radius:3px;background:#9A7636;left:4px}
+.rail .rod i{left:auto;right:4px}
+.rail .hang{display:flex;justify-content:center;gap:4%;padding:0 12px 14px;margin-top:-17px;min-height:128px}
+.rail figure{margin:0;width:30%;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:sway 4s ease-in-out var(--d,0s) infinite alternate}
+.rail .hk{width:72%;color:#6B6150;display:block}
+.rail figure span{display:block;width:100%;aspect-ratio:3/4;margin-top:-3px;border-radius:6px 6px 10px 10px;overflow:hidden;background:#fff;box-shadow:0 6px 10px rgba(0,0,0,.18)}
+.rail figure img{width:100%;height:100%;object-fit:cover;display:block}
+.rail figure.vide span{background:repeating-linear-gradient(45deg,#E3D8C3 0 6px,#EDE5D4 6px 12px);box-shadow:none;border:1.5px dashed #C8BBA0}
+.rail .lab{margin-top:auto;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:12px 14px 14px;border-top:2px dashed rgba(212,173,101,.55);background:#fff}
+.rail .lab b{font-size:15px;line-height:1.2}
+.rail .lab small{grid-column:1;color:#6B6150;font-weight:500;font-size:12.5px}
+.rail .lab em{grid-row:1/3;grid-column:2;font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:var(--cream);font-weight:700}
+.rail.gold{background:linear-gradient(180deg,#E9CF96,#D4AD65)!important;border-color:var(--gold)!important}
+.rail.gold .lab{background:var(--g2);border-top-color:var(--gold)}.rail.gold .lab b{color:var(--cream)}.rail.gold .lab small{color:var(--gold)}.rail.gold .lab em{background:var(--gold);color:var(--g2)}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.rail figure{animation:none}}
+@media(max-width:520px){.rail .hang{min-height:104px}.rail .lab b{font-size:14px}}
+.chips-old{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.chips a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid rgba(212,173,101,.6);color:var(--cream);text-decoration:none;font-weight:600}
+.chips a:hover{background:rgba(212,173,101,.15);border-color:var(--gold)}
+.chips a.gold{background:var(--gold);color:var(--g2);border-color:var(--gold)}
+@media(max-width:820px){.story .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="story view" data-view="accueil" aria-labelledby="storyH">
+<div class="wrap in">
+<div>
+<h2 id="storyH">Une marque née à Thiaroye-sur-Mer</h2>
+<p>MBC est née d'une conviction simple : les tenues que portent nos écoles, nos entreprises, nos clubs et nos institutions peuvent être pensées, coupées et cousues ici, au Sénégal.</p>
+<p>Depuis notre atelier de Tivaouane-Diacksao, face au bassin, dans la banlieue de Dakar, nous faisons le choix de la fabrication locale : des emplois dans le quartier, un savoir-faire qui se transmet, et des clients servis par des gens qu'ils peuvent venir voir.</p>
+</div>
+<div class="pts">
+<div><div class="th2"><svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 300 225" role="img" aria-label="Drapeau du Sénégal"><rect width="100" height="225" fill="#00853F"/><rect x="100" width="100" height="225" fill="#FDEF42"/><rect x="200" width="100" height="225" fill="#E31B23"/><polygon fill="#00853F" points="150.0,74.5 158.9,100.2 186.1,100.8 164.5,117.2 172.3,143.2 150.0,127.7 127.7,143.2 135.5,117.2 113.9,100.8 141.1,100.2"/></svg></div><p style="margin:0"><b>Fabriqué au Sénégal</b><span>Chaque pièce est coupée, cousue et finie dans notre atelier.</span></p></div>
+<div><div class="th2"><img src="_blob/3e1b31997f6f8c52a691d8ca2fa8af2f" alt="Couturières et couturiers au travail dans l'atelier"></div><p style="margin:0"><b>Des talents de la banlieue</b><span>Nous formons et employons des couturiers et brodeurs du quartier.</span></p></div>
+<div><div class="th2"><img src="_blob/b6fd4b8c3e2ada4989234b0f86d0d24b" alt="Machine à coudre, ciseaux et fils" style="object-fit:contain"></div><p style="margin:0"><b>Consommer local</b><span>Choisir MBC, c'est faire travailler l'économie de chez nous.</span></p></div>
+</div>
+</div>
+</section>
+
+<section class="nav2 view" data-view="accueil" aria-labelledby="navH">
+<div class="wrap">
+<div class="top"><div><h2 id="navH">Nos rayons</h2><p style="color:var(--mut);margin:6px 0 0">Touchez un rayon pour y entrer directement.</p></div><a class="btn" href="#boutique">Voir toute la boutique</a></div>
+<div class="chips" id="chips"></div>
+</div>
+</section>
+
+
+<section class="ph view" data-view="boutique" aria-label="La boutique">
+<div class="pm" aria-hidden="true"><img src="_blob/418623a0354e5476e50f58cea4a11004" alt=""></div>
+<div class="wrap"><div class="kick">La boutique</div><h1>Nos rayons, <em>vos couleurs</em></h1><p>Choisissez vos modèles un par un, ou composez un pack pour toute votre équipe.</p><a class="btn ghost dvbtn" href="#devis"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Demander un devis</a></div>
+</section>
+<style>
+.shop{background:var(--cream);color:var(--ink);padding:64px 0 72px}
+.shop h2{color:var(--g)}
+.shop .sub{color:#4A5A52;margin:10px 0 26px;max-width:40em}
+.aisles{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x mandatory}
+.aisle{flex:none;scroll-snap-align:start;width:128px;display:flex;flex-direction:column;align-items:stretch;padding:0;border-radius:14px;border:1.5px solid #E1D5BD;background:linear-gradient(180deg,#F4EFE6,#EAE1CF);color:var(--g);font:600 13.5px/1.2 Asap;cursor:pointer;overflow:hidden;text-align:center;transition:transform .2s,box-shadow .2s}
+.aisle:hover{transform:translateY(-2px)}
+.aisle .mrod{display:block;height:5px;margin:10px 10px 0;border-radius:5px;background:linear-gradient(180deg,#E8C98A,#B88E43);box-shadow:0 2px 2px rgba(0,0,0,.2);position:relative}
+.aisle .mh{display:flex;justify-content:center;gap:8px;margin-top:-6px;padding:0 10px 8px;height:66px}
+.aisle .mf{width:40px;display:flex;flex-direction:column;align-items:center}
+.aisle .hk{width:30px;color:#6B6150;display:block}
+.aisle .mi{display:block;width:40px;height:46px;margin-top:-2px;border-radius:4px 4px 7px 7px;overflow:hidden;background:repeating-linear-gradient(45deg,#E3D8C3 0 5px,#EDE5D4 5px 10px);box-shadow:0 4px 6px rgba(0,0,0,.15)}
+.aisle .mi img{width:100%;height:100%;object-fit:cover;display:block}
+.aisle .mn{display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 8px;background:#fff;border-top:2px dashed rgba(212,173,101,.55)}
+.aisle[aria-pressed=true]{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
+.aisle[aria-pressed=true] .mn{background:var(--g);color:var(--cream);border-top-color:var(--gold)}
+.aisle[data-r=packs]{background:linear-gradient(180deg,#E9CF96,#D4AD65);border-color:var(--gold)}
+.aisle[data-r=packs] .mn{background:#F5E7C6}
+.aisle[data-r=packs][aria-pressed=true]{box-shadow:0 0 0 2px var(--gold)}.aisle[data-r=packs][aria-pressed=true] .mn{background:var(--g2);color:var(--gold)}
+.rhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:22px 0 18px}
+.rhead h3{font-size:30px;color:var(--g)}
+.rhead p{margin:4px 0 0;color:#4A5A52}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid.pk1{grid-template-columns:minmax(0,1fr)}.card h4{font-size:15px}.card .b{padding:10px 10px 12px}.card .add{font-size:14px}}
+.card{background:#fff;border-radius:14px;overflow:hidden;border:1px solid #E6DCC8;display:flex;flex-direction:column}
+.card button.ph{all:unset;cursor:pointer;display:block;aspect-ratio:4/5;background:#EFE6D4}
+.card button.ph:focus-visible{outline:3px solid var(--g);outline-offset:-3px}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h4{margin:0;font:600 17px/1.3 Asap}
+.card .pr{color:var(--g);font-weight:600}
+.team{display:inline-block;background:var(--gold);color:var(--g2);font-weight:600;font-size:13px;padding:3px 8px;border-radius:6px;width:fit-content}
+.tech{font-size:12px;color:var(--g);background:#E6EFE9;border-radius:6px;padding:2px 8px;width:fit-content}
+.ref{font-size:12px;font-weight:600;color:#7A6A4A;letter-spacing:.02em}
+.card .pr.na{color:#7A6A4A;font-weight:500;font-size:14px}
+.card .add.tog{background:#fff;color:var(--g)}.card .add.tog[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--g2)}
+.card:has(.tog[aria-pressed=true]){outline:3px solid var(--gold)}
+.card .add{margin-top:auto;min-height:44px;border-radius:10px;border:2px solid var(--g);background:var(--g);color:var(--cream);font:600 15px Asap;cursor:pointer}
+.sg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--g);color:var(--cream);border-radius:16px;padding:14px 16px;margin-bottom:22px;position:relative;overflow:hidden}
+.sg::after{content:"";position:absolute;inset:5px;border:1.5px dashed rgba(212,173,101,.6);border-radius:12px;pointer-events:none}
+.sgi{display:flex}.sgi img{width:58px;height:58px;object-fit:cover;border-radius:50%;border:3px solid var(--g);margin-left:-14px}.sgi img:first-child{margin-left:0}
+.sgt small{color:var(--gold);font-weight:600;font-size:13px}.sgt b{display:block;font:600 19px/1.2 'Playfair Display',serif}.sgt span{color:var(--mut);font-size:14px}
+.sga{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;z-index:1}
+@media(max-width:700px){.sg{grid-template-columns:minmax(0,1fr)}.sga{flex-direction:row;flex-wrap:wrap}}
+.dvline{margin:-10px 0 22px;color:#4A5A52;font-size:15px}.dvline a{color:var(--g);font-weight:600}
+.note{font-size:13px;color:#6B6150;margin-top:22px}
+.packs{margin-top:56px;padding-top:40px;border-top:2px dashed #C8BBA0}
+.packs h3{font-size:30px;color:var(--g)}
+.packs>p{color:#4A5A52;max-width:44em}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+.pk{background:var(--g);color:var(--cream);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.pk .im{display:flex;gap:8px}
+.pk .im img{flex:1;aspect-ratio:1;object-fit:cover;border-radius:10px;min-width:0}
+.pk h4{margin:0;font:600 22px 'Playfair Display',serif}
+.pk ul{margin:0;padding-left:18px;color:var(--mut)}
+.pk button{margin-top:auto}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.sizes label{font-size:13px;text-align:center}
+.sizes input{text-align:center;padding:8px;min-height:44px}
+@media(max-width:820px){.pg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="shop view" id="v-boutique" data-view="boutique">
+<div class="wrap">
+
+<p class="sub">Touchez un rayon, puis un modèle pour voir ses tailles et ses options de personnalisation. Ajoutez au panier, puis envoyez votre commande sur WhatsApp.</p>
+<div class="aisles" id="aisles" role="group" aria-label="Rayons"></div>
+<div class="rhead"><div><h3 id="rTitle"></h3><p id="rDesc"></p></div><span id="rCount" style="color:#4A5A52"></span></div>
+<div id="sugg"></div>
+<div class="grid" id="grid"></div>
+<p class="note">Maquette : les références affichées sont provisoires ; le gestionnaire de stock donnera les vraies à la saisie de chaque produit. Les prix et le stock seront renseignés depuis l'espace administrateur. Les photos sont des réalisations de l'atelier.</p>
+</div>
+</section>
+
+
+
+
+<style>
+.band{background:var(--g2);padding:56px 0;border-block:1px solid rgba(212,173,101,.3)}
+.vbtn{display:inline-flex;align-items:center;gap:10px;margin-top:16px;min-height:48px;padding:0 20px 0 14px;border-radius:999px;border:1.5px solid var(--gold);background:var(--gold);color:var(--g2);font:600 15px Asap;cursor:pointer}
+.vbtn[hidden]{display:none}.vbtn small{font-weight:500;opacity:.75}
+.avid{margin-bottom:28px}.avid[hidden]{display:none}.avid h2{color:var(--g);font-size:clamp(26px,4vw,36px)}.avid p{margin:6px 0 14px;color:#4A5A52}
+.avbox{border-radius:14px;overflow:hidden;outline:2px dashed rgba(212,173,101,.7);outline-offset:-6px;background:#000}
+.avbox video{width:100%;max-height:72vh;display:block;background:#000}
+.svs{color:var(--mut);margin:10px 0 0;max-width:640px}
+.svg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:820px){.svg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.svt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:#183C31;border-radius:12px;overflow:hidden;outline:2px dashed rgba(212,173,101,.55);outline-offset:-6px;transition:transform .2s}
+.svt:hover{transform:translateY(-3px)}.svt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.svt .cv{aspect-ratio:4/3;background:#10241D;position:relative;display:grid;place-items:center;overflow:hidden}
+.svt .ly{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+.svt .ly.on{opacity:1}
+.svt .dots{z-index:2;position:absolute;right:10px;bottom:13px;display:flex;gap:4px}.svt .dots b{width:6px;height:6px;border-radius:50%;background:rgba(247,240,228,.45)}.svt .dots b.on{background:var(--gold)}
+.svt .cv .ply{width:48px;height:48px}
+.svt .bd{z-index:2;position:absolute;left:10px;bottom:10px;background:rgba(16,36,29,.88);color:var(--cream);font-size:12px;padding:3px 9px;border-radius:999px}
+.svt .tx{padding:12px 14px 16px;display:grid;gap:4px}
+.svt h3{font-size:20px;color:var(--gold)}
+.svt p{margin:0;font-size:13.5px;color:#C9D3CC;line-height:1.4}
+.svt.vide{cursor:default}.svt.vide:hover{transform:none}.svt.vide .cv{background:repeating-linear-gradient(45deg,#14302A 0 8px,#183C31 8px 16px)}
+.svt.vide .cv i{font:italic 600 15px 'Playfair Display',serif;color:rgba(212,173,101,.7)}
+.svm{display:grid;gap:14px;padding:20px 20px 24px;grid-column:1/-1}
+.svm .mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.svm figure{margin:0;background:#fff;border-radius:10px;padding:10px;box-shadow:0 0 0 1px #E1D5BD}
+.svm video,.svm figure img{width:100%!important;height:auto!important;min-height:0!important;max-height:70vh;object-fit:contain;border-radius:6px;background:#000;display:block}
+.svm figcaption{font-size:13.5px;color:#4A5A52;padding-top:8px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+.steps div{border-top:2px solid var(--gold);padding-top:16px}
+.steps h3{font-size:24px;color:var(--gold)}
+.steps p{color:var(--mut);margin:8px 0 0}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band view" id="savoir" data-view="accueil">
+<div class="wrap">
+<h2>Le savoir-faire de l'atelier</h2>
+<button class="vbtn" id="vBtn" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Voir l'atelier en vidéo <small id="vDur"></small></button>
+<p class="svs">Du rouleau de tissu au colis livré, chaque étape se fait dans notre atelier. Touchez une étape pour voir nos équipes au travail.</p>
+<div class="svg" id="svGrid"></div>
+</div>
+</section>
+
+<style>
+.logos{padding:48px 0 56px;background:var(--g2);border-top:1px solid rgba(212,173,101,.3)}
+.logos h2{text-align:center;font-size:clamp(26px,3.4vw,36px)}
+.lt{overflow:hidden;margin-top:26px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.lt{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lt::-webkit-scrollbar{display:none}
+.lt .row{display:flex;width:max-content;padding:6px 0}
+.lg{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:150px;margin-right:26px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border-radius:12px;padding:4px}
+.lg:focus-visible{outline:3px solid var(--gold)}
+.lg:hover .c{transform:scale(1.06)}.lg .c{transition:transform .2s}
+.lg .c{width:96px;height:96px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--gold);display:grid;place-items:center;overflow:hidden}
+.lg img{width:78%;height:78%;object-fit:contain}
+.lg .c b{font:600 italic 16px/1.1 'Playfair Display',serif;color:var(--g);padding:8px}
+.lg span{font-size:14px;color:var(--cream);line-height:1.25}
+</style>
+<section class="logos view" data-view="accueil" aria-labelledby="logosH">
+<div class="wrap"><h2 id="logosH">Ils nous ont fait confiance</h2><p style="text-align:center;color:var(--mut);margin:8px 0 0">Touchez un logo pour voir la réalisation.</p></div>
+<div class="lt"><div class="row" id="logoRow"></div></div>
+</section>
+
+<section class="ph view" data-view="realisations" aria-label="Nos réalisations">
+<div class="pm" aria-hidden="true" id="realBg"></div>
+<div class="wrap"><div class="kick">Nos réalisations</div><h1>Ils portent <em>nos tenues</em></h1><p>Entreprises, écoles, clubs et corps habillés : quelques commandes sorties de l'atelier.</p></div>
+</section>
+<style>
+.real{padding:64px 0}
+.real .sub{color:var(--mut);margin:10px 0 28px;max-width:40em}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.gal figure{margin:0}
+.gal .patch{aspect-ratio:4/3}
+.gal figure:nth-child(odd) .patch{transform:rotate(-1.2deg)}
+.gal figure:nth-child(even) .patch{transform:rotate(1.2deg)}
+.dam{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px dashed rgba(212,173,101,.55);border-radius:16px;overflow:hidden}
+.dam button{all:unset;box-sizing:border-box;cursor:pointer;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:16px 8px 12px;text-align:center}
+.dam button:nth-child(8n+1),.dam button:nth-child(8n+3),.dam button:nth-child(8n+6),.dam button:nth-child(8n+8){background:var(--cream);color:var(--g)}
+.dam button:nth-child(8n+2),.dam button:nth-child(8n+4),.dam button:nth-child(8n+5),.dam button:nth-child(8n+7){background:var(--g2);color:var(--cream)}
+.dam button:hover,.dam button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.dam .c{width:72px;height:72px;flex:none;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 2px var(--gold)}
+.dam img{width:80%;height:80%;object-fit:contain}
+.dam .c i{font:italic 600 11px/1.1 'Playfair Display',serif;color:var(--g);padding:6px}
+.dam span{font-size:13px;font-weight:600;line-height:1.2}
+.dam small{font-size:11px;opacity:.8}
+@media(max-width:520px){.dam .c{width:52px;height:52px}.dam span{font-size:11.5px}.dam button{min-height:126px;padding:12px 4px 10px}.dam .c i{font-size:8.5px}}
+.rc{all:unset;display:block;cursor:pointer;width:100%}
+.rc:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:12px}
+.rc .patch{transition:transform .25s}.rc:hover .patch{transform:rotate(0) scale(1.02)}
+.more{position:absolute;left:18px;bottom:18px;z-index:2;background:rgba(15,42,34,.88);color:var(--cream);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.rv{display:flex;flex-direction:column;background:#111}
+.rv>img{flex:1;width:100%;height:56vh!important;min-height:260px!important;max-height:70vh!important;object-fit:contain!important;background:#111}
+@media(max-width:700px){.rv>img{height:42vh!important}}
+.th{display:flex;gap:6px;padding:8px;overflow-x:auto}
+.th button{all:unset;cursor:pointer;flex:none;width:64px;height:64px;border-radius:8px;overflow:hidden;opacity:.6;border:2px solid transparent}
+.th button[aria-pressed=true]{opacity:1;border-color:var(--gold)}
+.th img{width:100%;height:100%;object-fit:cover;min-height:0!important}
+.gal figcaption{margin-top:12px;color:var(--mut);font-size:15px}
+.gal figcaption b{display:block;color:var(--cream);font-family:'Playfair Display',serif;font-size:21px;font-weight:600}
+@media(max-width:820px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.gal{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="real view" id="v-realisations" data-view="realisations">
+<div class="wrap">
+<h2>Nos réalisations</h2>
+<p class="sub">Entreprises, écoles, clubs et corps habillés nous confient leurs tenues. Quelques commandes sorties de l'atelier.</p>
+<div class="gal" id="gal"></div>
+<h2 style="margin-top:56px">Ils nous font confiance</h2>
+<p class="sub">Touchez une société pour voir ce que nous avons réalisé pour elle.</p>
+<div class="dam" id="dam"></div>
+</div>
+</section>
+
+<style>
+.avis{background:var(--cream);color:var(--ink);padding:56px 0}
+.avis h2{color:var(--g)}
+.avis .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.avis .empty{background:#fff;border:1.5px dashed #C8BBA0;border-radius:14px;padding:22px;color:#4A5A52;margin-top:18px}
+.stars{display:flex;gap:4px}
+.stars button{min-width:44px;min-height:44px;border:0;background:transparent;font-size:28px;color:#C8BBA0;cursor:pointer}
+.stars button[aria-pressed=true]{color:var(--gold)}
+.avis form{grid-template-columns:minmax(0,1fr)}
+@media(max-width:820px){.avis .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="avis view" data-view="realisations" aria-labelledby="avisH">
+<div class="wrap in">
+<div>
+<h2 id="avisH">Votre avis compte</h2>
+<div id="avisList"><div class="empty">Les avis de nos clients s'afficheront ici, après validation par l'administrateur. Soyez le premier à donner le vôtre.</div></div>
+</div>
+<form id="avisForm">
+<label>Votre nom ou structure<input id="aNom" required></label>
+<div><b style="color:var(--g)">Votre note</b><div class="stars" id="aStars" role="group" aria-label="Note sur 5"></div></div>
+<label>Votre avis<textarea id="aMsg" required placeholder="Qualité, délais, accueil…"></textarea></label>
+<button class="btn" type="submit" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Envoyer mon avis</button>
+<p id="aOut" role="status" style="margin:0;color:var(--g)"></p>
+</form>
+</div>
+</section>
+<style>
+.devis{background:var(--cream);color:var(--ink);padding:64px 0}
+#devisForm[hidden],#devisThanks[hidden]{display:none!important}
+.howto{grid-column:1/-1;background:#fff;border:1.5px dashed #C8BBA0;border-radius:14px;padding:14px 16px;color:#33443C;font-size:15px}
+.howto b{color:var(--g);font-size:16px}.howto ol{margin:8px 0;padding-left:20px;display:grid;gap:4px}.howto small{color:#6B6150}
+.thanks{grid-column:1/-1;display:grid;gap:12px;text-align:left}
+.thanks .seal{width:64px;height:64px;border-radius:50%;background:var(--g);color:var(--gold);display:grid;place-items:center;box-shadow:0 0 0 4px var(--cream),0 0 0 6px var(--gold)}
+.thanks h3{color:var(--g);font-size:30px}.thanks p{margin:0}.thanks .refb{font-weight:600;color:var(--g)}
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:70;width:min(520px,calc(100% - 24px));background:var(--cream);color:var(--ink);border-radius:16px;padding:14px 16px 14px 18px;box-shadow:0 14px 40px rgba(0,0,0,.4);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;animation:pop .35s both}
+.toast::after{content:"";position:absolute;inset:5px;border:1.5px dashed var(--gold);border-radius:12px;pointer-events:none}
+.toast b{color:var(--g);display:block;font:600 18px 'Playfair Display',serif}.toast span{font-size:14px;color:#4A5A52}
+.toast .x{min-width:40px;min-height:40px;color:var(--g)}
+.dbox{position:relative;width:min(960px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:40px 0 32px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dbox .x{position:absolute;top:8px;right:10px}
+#devisSheet{z-index:61}
+.devis .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px}
+.devis h2{color:var(--g)}
+.devis p{color:#4A5A52}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:var(--g)}
+label.full{grid-column:1/-1}
+input,select,textarea{font:16px Asap,sans-serif;padding:12px 14px;min-height:48px;border-radius:10px;border:1.5px solid #C8BBA0;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.devis .btn{grid-column:1/-1;justify-self:start}
+@media(max-width:820px){.devis .in,form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="sheet" id="devisSheet" role="dialog" aria-modal="true" aria-labelledby="dvT"><section class="devis dbox">
+<div class="wrap in">
+<div>
+<h2 id="dvT">Une commande sur mesure ?</h2>
+<p>Grande quantité, logo à broder, couleurs de votre entreprise ou de votre école : décrivez votre besoin, nous revenons vers vous avec un devis.</p>
+<p>Toutes les demandes arrivent sur un seul numéro, et sont aussi gardées dans l'espace administrateur.</p>
+</div>
+<form id="devisForm">
+<label>Nom ou structure<input id="dNom" required autocomplete="organization"></label>
+<label>Téléphone<input id="dTel" required type="tel" autocomplete="tel"></label>
+<label>Type de tenue<select id="dType"><option>Professionnelle</option><option>Scolaire</option><option>Sport</option><option>Militaire et tactique</option><option>Polos et T-shirts</option><option>Casquettes et accessoires</option><option>Autre</option></select></label>
+<label>Quantité estimée<input id="dQte" type="number" min="1" inputmode="numeric"></label>
+<label>Personnalisation<select id="dPerso"><option>Broderie</option><option>Sublimation</option><option>DTF</option><option>Aucune</option><option>À conseiller</option></select></label>
+<label>Délai souhaité<input id="dDelai" placeholder="Ex. avant la rentrée"></label>
+<label class="full">Votre besoin<textarea id="dMsg" placeholder="Modèle, couleurs, tailles, logo…"></textarea></label>
+<div class="howto"><b>Comment ça se passe ?</b>
+<ol><li>Vous nous dites ce dont vous avez besoin, en quelques mots.</li><li>Votre demande arrive à notre équipe, sur le site et sur WhatsApp.</li><li>Un conseiller MBC vous contacte, vous présente notre catalogue et construit avec vous la commande : modèles, tailles, quantités, personnalisation.</li></ol>
+<small>Cette demande ne vous engage à rien : c'est le premier pas vers votre tenue sur mesure.</small></div>
+<button class="btn" type="submit">Envoyer ma demande de devis</button>
+</form>
+</div>
+<button class="x" id="closeDevis" aria-label="Fermer le devis">×</button></section></div>
+
+<section class="ph view" data-view="atelier" aria-label="L'atelier">
+<div class="pm" aria-hidden="true"><img src="_blob/418623a0354e5476e50f58cea4a11004" alt=""></div>
+<div class="wrap"><div class="kick">L'atelier</div><h1>Face au <em>bassin</em></h1><p>Notre atelier de Tivaouane-Diacksao, à Pikine. Venez voir les tissus et essayer les modèles.</p></div>
+</section>
+<style>
+.atelier{padding:64px 0}
+.pano{position:relative;border-radius:18px;overflow:hidden;border:2px dashed var(--gold);aspect-ratio:16/9}
+.pano img{width:100%;height:100%;object-fit:cover;display:block}
+.pano span{position:absolute;left:14px;bottom:14px;background:rgba(15,42,34,.8);color:var(--cream);font-size:14px;padding:6px 12px;border-radius:999px}
+.manif{font-size:clamp(19px,2.4vw,24px);line-height:1.5;margin:34px 0;max-width:46em;color:#E9EFEA;font-family:'Playfair Display',serif}
+.manif strong{color:var(--gold);font-weight:700}
+.ctc{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+.cbox{background:var(--g2);border:1px solid rgba(212,173,101,.35);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.lbl{color:var(--gold);font-weight:600;font-size:14px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{all:unset;box-sizing:border-box;cursor:pointer;justify-content:space-between;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.06);color:var(--cream);text-decoration:none;font:600 18px 'Playfair Display',serif;white-space:nowrap}
+.num:hover,.num:focus-visible{background:rgba(212,173,101,.2);outline:2px solid var(--gold)}
+.cbox small{color:var(--mut)}
+.mail{color:var(--cream);font-size:17px;overflow-wrap:anywhere}
+.cbox p{margin:0;font-size:17px}
+.cbox .btn{align-self:flex-start;margin-top:auto}
+.cbox .cpy{min-height:40px;font-size:14px;margin-top:4px}
+@media(max-width:900px){.ctc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.atelier .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="atelier view" id="v-atelier" data-view="atelier">
+<div class="wrap">
+<div class="avid" id="aVid" hidden><h2>L'atelier de fond en comble</h2><p>Visite guidée de MBC, du stockage des tissus à la livraison.</p><div class="avbox"><video id="aVidEl" controls playsinline preload="metadata" poster="media/atelier-visite.jpg"></video></div></div>
+<div class="pano"><img src="_blob/418623a0354e5476e50f58cea4a11004" alt="Vue panoramique du bassin de Tivaouane-Diacksao, du quartier et de la mer au loin" loading="lazy"><span>Tivaouane-Diacksao, face au bassin · la mer au loin</span></div>
+<p class="manif"><strong>Acheter MBC, c'est choisir le Sénégal.</strong> Chaque tenue commandée chez nous est coupée et cousue ici, fait travailler des mains de notre banlieue et garde la richesse dans nos quartiers. <strong>Consommons local, portons nos couleurs.</strong></p>
+<div class="ctc">
+<div class="cbox big"><span class="lbl">Téléphones</span><div class="nums"><button class="num" type="button" data-num="775142313">77 514 23 13<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button class="num" type="button" data-num="775461485">77 546 14 85<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button class="num" type="button" data-num="777930957">77 793 09 57<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button class="num" type="button" data-num="771130154">77 113 01 54<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button class="num" type="button" data-num="783372343">78 337 23 43<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button class="num" type="button" data-num="761384322">76 138 43 22<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div><small>Tous ces numéros sont joignables pour vos commandes, vos devis et vos questions. Touchez un numéro pour appeler ou écrire sur WhatsApp.</small></div>
+<div class="cbox"><span class="lbl">Email</span><a class="mail" href="mailto:mameballaconfection@gmail.com">mameballaconfection@gmail.com</a><button class="btn ghost cpy" type="button" data-copy="mameballaconfection@gmail.com">Copier l'adresse</button></div>
+<div class="cbox"><span class="lbl">Adresse</span><p>Pikine, Tivaouane-Diacksao, Lansar<br>face au bassin de rétention</p><a class="btn" href="https://maps.app.goo.gl/BC1XEnzv1fXZDbAH8?g_st=ic" target="_blank" rel="noopener">Itinéraire Google Maps</a></div>
+</div>
+</div>
+</section>
+
+<style>
+.adm{background:#F4EFE6;color:var(--ink);min-height:80vh;padding:28px 0 60px}
+.adm h2{color:var(--g)}
+.atop{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.atop small{color:#6B6150;display:block}.atop h2{font-size:clamp(26px,4vw,36px)}
+.atop #admOut{margin-left:auto}
+.hamb{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:12px;border:0;background:var(--g);color:var(--cream);font:600 15px Asap;cursor:pointer}
+.alay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;align-items:start}
+.amenu{background:#fff;border:1px solid #E1D5BD;border-radius:16px;padding:8px;display:grid;gap:2px;position:sticky;top:84px}
+.amenu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:10px;color:var(--g);font-weight:600}
+.amenu button:hover,.amenu button:focus-visible{background:#F4EFE6}
+.amenu button[aria-current=page]{background:var(--g);color:var(--cream)}
+.amenu b{margin-left:auto;background:var(--gold);color:var(--g2);border-radius:999px;padding:1px 8px;font-size:12px}
+@media(min-width:900px){.hamb{display:none}}
+@media(max-width:899px){.alay{grid-template-columns:minmax(0,1fr);position:relative}.amenu{display:none;position:absolute;top:-8px;left:0;width:min(300px,100%);z-index:30}.amenu.open{display:grid;box-shadow:0 14px 40px rgba(0,0,0,.22)}}
+.abar{display:none}
+.abar button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #C8BBA0;background:#fff;color:var(--g);font:600 15px Asap;cursor:pointer}
+.abar button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--cream)}
+.abar b{background:var(--gold);color:var(--g2);border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kp div{background:#fff;border-radius:14px;padding:16px;border:1px solid #E1D5BD}
+.kp b{display:block;font:600 36px 'Playfair Display',serif;color:var(--g)}
+.ac{background:#fff;border:1px solid #E1D5BD;border-radius:14px;padding:14px 16px;margin-top:12px;display:grid;gap:8px}
+.ac .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.ac .h b{color:var(--g)}
+.ac small{color:#6B6150}
+.ac select,.ac input,.adm select,.adm input,.adm textarea{min-height:44px}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center}
+.prow img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:#EFE6D4}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#E6EFE9;color:var(--g)}
+.tag.off{background:#F3DADA;color:#8A2B2B}
+.tag.warn{background:#F5E7C6;color:#7A5A1E}
+.af{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.af .full{grid-column:1/-1}
+.ck{display:flex;flex-wrap:wrap;gap:8px}.ck label{flex-direction:row;align-items:center;gap:6px;font-weight:500;background:#fff;border:1.5px solid #E1D5BD;border-radius:10px;padding:8px 10px;min-height:44px}
+.ck input{min-height:auto}
+.stbl{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;margin-top:12px}
+.stbl th,.stbl td{padding:10px;border-bottom:1px solid #EFE6D4;text-align:left;font-size:15px}
+.stbl th{background:var(--g);color:var(--cream);font-weight:600}
+.lgn{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:26px;border:1px solid #E1D5BD;display:grid;gap:14px}
+.rrow{grid-template-columns:auto 1fr auto!important;align-items:center}.ord{display:grid;gap:4px}.ord button{width:40px;height:34px;border-radius:8px;border:1px solid #E1D5BD;background:#FAF6EE;color:var(--g);cursor:pointer}.ord button:disabled{opacity:.3;cursor:default}
+.crow{display:grid;grid-template-columns:44px 1fr 80px auto;gap:8px;align-items:center;margin-top:8px}.crow input[type=color]{width:44px;height:44px;padding:2px;border-radius:10px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sw button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px;border-radius:999px;border:1.5px solid #D9CCB3;background:#fff;color:var(--g);font:600 14px Asap;cursor:pointer;position:relative}
+.sw button i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw i.oth{background:conic-gradient(#C0392B,#E9B949,#2E8B57,#2C5BA8,#7B4AA0,#C0392B)}
+.sw button[aria-pressed=true]{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
+.sw button.out{opacity:.55;text-decoration:line-through;cursor:not-allowed}
+.sw button em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#8A2B2B;border-radius:999px;padding:2px 7px;text-decoration:none}
+.sw button em.few{background:#C98A1A}
+.acts2{display:flex;flex-direction:column;gap:6px;align-items:stretch}.acts2 .del{min-height:40px;font-size:13px}
+.cmdbar{display:flex;gap:8px;flex-wrap:wrap}.cmdbar span{background:#fff;border:1px solid #E1D5BD;border-radius:999px;padding:6px 12px;font-size:13px;color:#4A5A52}.cmdbar b{color:var(--g)}
+.cmdh{color:var(--g);font-size:20px;margin:26px 0 4px;display:flex;align-items:center;gap:8px}
+.cnt{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--gold);color:var(--g2);font:700 12px Asap}
+.hint{margin:0;color:#6B6150;font-size:13px}
+.arc{background:#fff;border:1px solid #E1D5BD;border-radius:12px;margin-top:10px}
+.arc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 14px;font-weight:600;color:var(--g)}
+.arc>summary::-webkit-details-marker{display:none}
+.arc>summary span::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .2s;color:var(--gold)}
+.arc[open]>summary span::before{transform:rotate(90deg)}
+.arcb{padding:0 10px 10px}
+.arc.l2,.arc.l3{background:#FAF6EE}.arc.l3>summary{font-weight:500;font-size:14px;min-height:44px}
+.ac.sm{margin-top:8px}
+.orow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.orow label{flex:1;min-width:160px}
+.del{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #8A2B2B;background:#fff;color:#8A2B2B;font:600 14px Asap;cursor:pointer}
+.empty2{background:#fff;border:1.5px dashed #C8BBA0;border-radius:14px;padding:20px;color:#6B6150;margin-top:12px}
+@media(max-width:820px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.af{grid-template-columns:minmax(0,1fr)}}
+body.inadmin .fab{display:none}
+</style>
+<section class="adm view" data-view="admin" aria-labelledby="admH">
+<div class="wrap" id="admRoot"></div>
+</section>
+
+<footer class="ft" style="background:var(--g2);padding:28px 0;border-top:1px solid rgba(212,173,101,.3);color:var(--mut);font-size:14px">
+<div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="cpy">© MBC · Mame Balla Confection</span><span>Fabriqué au Sénégal</span></div>
+</footer>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--cream);color:var(--ink);z-index:50;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;overflow-y:auto}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid #E1D5BD}
+.dh h3{color:var(--g);font-size:26px}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;font-size:28px;cursor:pointer;color:var(--g)}
+.db{padding:16px 20px;flex:none}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid #EAE0CB}
+.del{grid-column:2/-1;justify-self:end;min-height:36px;border:0;background:transparent;color:#A33;font:600 13px Asap;text-decoration:underline;cursor:pointer}
+.clear{min-height:40px;border:1.5px solid #C8BBA0;background:#fff;color:#A33;border-radius:10px;font:600 14px Asap;cursor:pointer;padding:0 14px}
+.conf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;background:#FBEAEA;border-radius:10px;padding:10px}
+.line img{width:64px;height:76px;object-fit:cover;border-radius:8px}
+.line h5{margin:0;font:600 15px/1.3 Asap}
+.line small{color:#6B6150}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{min-width:40px;min-height:40px;border-radius:8px;border:1.5px solid #C8BBA0;background:#fff;color:var(--ink);cursor:pointer;font-size:20px;font-weight:600}
+.df{padding:16px 20px;border-top:1px solid #E1D5BD;display:grid;gap:12px}
+.tot{display:flex;justify-content:space-between;font-weight:600;font-size:18px;color:var(--g)}
+.sheet{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.sheet.on{display:flex}
+.sheet .box{background:var(--cream);color:var(--ink);border-radius:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative}
+.sheet .box img{width:100%;height:100%;min-height:320px;object-fit:cover}
+.sheet .in{padding:28px;display:flex;flex-direction:column;gap:14px}
+.sheet h3{font-size:30px;color:var(--g)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-width:48px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #C8BBA0;background:#fff;color:var(--ink);font:600 15px Asap;cursor:pointer}
+.opts button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--cream)}
+.sheet .x{position:absolute;top:6px;right:8px;background:var(--cream);border-radius:999px}
+.msg{background:#fff;border:1.5px dashed #C8BBA0;border-radius:10px;padding:12px;white-space:pre-wrap;font-size:14px;max-height:220px;overflow:auto}
+@media(max-width:700px){.sheet .box{grid-template-columns:minmax(0,1fr)}.sheet .box img{max-height:300px;min-height:0}}
+</style>
+<nav class="tabs" aria-label="Menu">
+<a href="#accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>Accueil</a>
+<a href="#boutique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16l-1 4H5z"/><path d="M5 11v9h14v-9"/></svg>Boutique</a>
+<a href="#realisations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>Réalisations</a>
+<a href="#atelier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Atelier</a>
+<button id="tabCart" aria-label="Panier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Panier<b id="count2">0</b></button>
+</nav>
+<style>
+.pbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:35;width:min(720px,calc(100% - 24px));background:var(--g2);color:var(--cream);border:2px solid var(--gold);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pbar[hidden]{display:none}
+.pbar #pbTxt{flex:1;font-size:15px}.pbar small{display:block;color:var(--mut);font-size:13px}
+.pbar .btn{min-height:44px;padding:0 16px}.pbar .btn:disabled{background:transparent;color:var(--mut);border-color:var(--mut);cursor:not-allowed}
+.pbar .x{color:var(--cream)}
+.pkl{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.pkl li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:6px}
+.pkl img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+.pkl select{display:block;margin-top:6px;min-height:40px;padding:6px 10px;font-size:15px;width:100%}
+.pkl button,.linkbtn{min-height:44px;border:0;background:transparent;color:var(--g);font:600 14px Asap;text-decoration:underline;cursor:pointer}
+@media(max-width:820px){.pbar{bottom:84px}}
+@media(max-width:560px){.pbar small{display:none}}
+body.packing{padding-bottom:110px}@media(max-width:820px){body.packing{padding-bottom:170px}}
+</style>
+<div class="pbar" id="packBar" hidden role="region" aria-label="Mon pack en cours"><div id="pbTxt"></div><button class="btn" id="pbGo">Valider le pack</button><button class="x" id="pbStop" aria-label="Annuler le pack">×</button></div>
+<style>
+.fab{position:fixed;right:18px;bottom:22px;z-index:36;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 5px;border-radius:999px;border:0;background:var(--gold);color:var(--g2);font:600 14px Asap;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.35);animation:pop .6s 1.2s both}
+.fab i{display:grid;place-items:center;width:34px;height:34px;font-size:15px;border-radius:50%;background:var(--g2);color:var(--gold);font-style:normal}
+.fab::before{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--gold);animation:ring 2.4s 2s infinite;opacity:0}
+@keyframes ring{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.9)}}
+body.packing .fab{display:none}
+.guide{position:fixed;right:18px;bottom:92px;z-index:55;width:min(400px,calc(100% - 24px));background:var(--cream);color:var(--ink);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden;display:none}
+.guide.on{display:block;animation:pop .25s both}
+.gh{background:var(--g2);color:var(--cream);padding:16px 18px;display:flex;align-items:center;gap:12px}
+.gh i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--g2);font-style:normal;font-weight:700}
+.gh b{font:600 19px 'Playfair Display',serif;display:block}.gh small{color:var(--mut)}
+.gh .x{margin-left:auto;color:var(--cream)}
+.gb{padding:18px;display:grid;gap:12px;max-height:62vh;overflow:auto}
+.gq{font-weight:600;color:var(--g);font-size:17px}
+.gdots{display:flex;gap:6px}.gdots span{width:22px;height:4px;border-radius:2px;background:#D9CDB4}.gdots span.on{background:var(--g)}
+.gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gopts button{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1.5px solid #E1D5BD;border-radius:14px;padding:12px;min-height:76px;display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--g)}
+.gopts button:hover,.gopts button:focus-visible{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
+.gopts small{font-weight:400;color:#6B6150;font-size:13px}
+.gres{background:#fff;border-radius:14px;padding:14px;border:1.5px solid #E1D5BD;display:grid;gap:10px}
+.gres .sgi img{border-color:#fff}
+.back{justify-self:start}
+@media(max-width:820px){.fab{bottom:86px;right:12px}.guide{bottom:140px;right:12px}}
+</style>
+<button class="fab" id="fab" aria-haspopup="dialog" aria-controls="guide"><i aria-hidden="true">?</i>Que cherchez-vous ?</button>
+<div class="guide" id="guide" role="dialog" aria-modal="false" aria-labelledby="gTitle">
+<div class="gh"><i aria-hidden="true">M</i><div><b id="gTitle">Je vous guide</b><small>Deux questions, et vous y êtes.</small></div><button class="x" id="gClose" aria-label="Fermer le guide">×</button></div>
+<div class="gb" id="gBody"></div>
+</div>
+<div class="sheet" id="goSheet" role="dialog" aria-modal="true" aria-labelledby="goT"><div class="go">
+<div class="gom"><img src="_blob/418623a0354e5476e50f58cea4a11004" alt="Vue du bassin de Tivaouane-Diacksao prise par drone"><span class="gtag">Tivaouane-Diacksao · face au bassin</span></div>
+<div class="goi"><h3 id="goT">On part à l'atelier ?</h3><p>Pikine, Tivaouane-Diacksao, Lansar, face au bassin de rétention.</p><p class="sm">Google Maps va s'ouvrir avec l'itinéraire jusqu'à l'atelier MBC.</p>
+<div class="acts"><a class="btn" id="goYes" href="https://maps.app.goo.gl/BC1XEnzv1fXZDbAH8?g_st=ic" target="_blank" rel="noopener" style="background:var(--g);border-color:var(--g);color:var(--cream)">Oui, ouvrir Google Maps</a><button class="btn ghost" id="goNo" type="button" style="color:var(--g);border-color:var(--g)">Pas maintenant</button></div>
+<p class="sm">Ou appelez-nous : 77 514 23 13</p></div></div></div>
+<style>
+.go{background:var(--cream);color:var(--ink);border-radius:20px;overflow:hidden;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.5);position:relative}
+.go::after{content:"";position:absolute;inset:6px;border:1.5px dashed #C8BBA0;border-radius:15px;pointer-events:none}
+.gom{position:relative;height:170px;background:var(--g2)}
+.gtag{position:absolute;left:14px;bottom:12px;background:rgba(15,42,34,.85);color:var(--cream);font-size:13px;padding:5px 11px;border-radius:999px}
+.gom img{width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.gom svg{position:absolute;left:27%;top:53.7%;transform:translate(-50%,-100%);animation:bob 2s ease-in-out infinite}
+.goi{padding:20px 22px 22px;display:grid;gap:10px}
+.goi h3{color:var(--g);font-size:28px}
+.goi p{margin:0}.goi .sm{font-size:14px;color:#6B6150}
+</style>
+<div class="sheet" id="callSheet" role="dialog" aria-modal="true" aria-labelledby="callT"><div class="go">
+<div class="goi"><h3 id="callT">Contacter MBC</h3><p id="callNum" style="font:600 26px 'Playfair Display',serif;color:var(--g)"></p><p class="sm">Comment voulez-vous nous joindre ?</p>
+<div class="ch2"><a class="btn" id="callTel" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Appeler</a>
+<a class="btn wa" id="callWa" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21l1.7-4.6A9 9 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.4-2-1.4-2.4-2.4l1-1-1-2z"/></svg>WhatsApp</a></div>
+<button class="btn ghost cpy" id="callCopy" type="button" data-copy="" style="color:var(--g);border-color:var(--g)">Copier le numéro</button>
+<button class="linkbtn" id="callNo" type="button">Annuler</button></div></div></div>
+<style>.ch2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ch2 .btn{background:var(--g);border-color:var(--g);color:var(--cream)}.ch2 .wa{background:#1F7A4D;border-color:#1F7A4D}</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Panier" aria-hidden="true">
+<div class="dh"><h3>Votre panier</h3><button class="x" id="closeCart" aria-label="Fermer le panier">×</button></div>
+<div class="db" id="lines"></div>
+<div class="df" id="cartFoot"></div>
+</aside>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="box" id="sheetBox"></div></div>
+
+<script>
+{
+const CONFIG={
+  whatsappCommandes:"221761384322", // numéro WhatsApp des commandes (76 138 43 22)
+  whatsappDevis:"221761384322",     // numéro qui centralise les devis (76 138 43 22)
+  tissusVisible:false,  // rayon Tissus : prêt mais masqué
+  atelierVideo:"media/atelier-visite.mp4",       // vidéo de présentation de l'atelier (≈ 2 min) : bouton sur l'accueil + rubrique Atelier
+  heroVideo:""          // vidéo d'accueil (MP4 court, sans son) : si vide, la photo du bassin s'anime
+};
+const B=id=>"_blob/"+id;
+const AD=["XS","S","M","L","XL","2XL"],KID=["Enfant","XS","S","M","L","XL"],UNI=["Taille unique"];
+const PERSO=["Sans personnalisation","Broderie","Sublimation","DTF"];
+const RAYONS=[
+ {id:"packs",name:"Packs équipe",desc:"Portez vos couleurs : habillez toute votre équipe en une fois. Indiquez le nombre de personnes par taille, le panier se remplit tout seul, et le prix baisse dès 25 pièces."},
+ {id:"pro",name:"Professionnel",desc:"Santé, industrie, chantiers, services : visibles, résistants, faciles à entretenir."},
+ {id:"scolaire",name:"Scolaire",desc:"Aux couleurs de chaque établissement, écusson brodé, livrées pour la rentrée."},
+ {id:"polos",name:"Polos et T-shirts",desc:"Le support le plus demandé pour habiller une équipe ou un événement."},
+ {id:"sport",name:"Sport",desc:"Maillots, ensembles d'entraînement et blousons, aux couleurs du club."},
+ {id:"tactique",name:"Militaire et tactique",desc:"Tenues de sécurité et polos tactiques, confectionnés en série."},
+ {id:"acc",name:"Casquettes et accessoires",desc:"Casquettes, chapeaux et autres accessoires à votre logo : en broderie, DTF ou sublimation selon l'article."},
+ {id:"tissus",name:"Tissus",desc:"Tissus au mètre.",hidden:!CONFIG.tissusVisible}
+];
+const P=[
+ ["p1","pro","Tenue de travail à bandes réfléchissantes","19fa4669ec4c77ab15af65c744a3f22f",AD,"Veste et pantalon bleus, bandes réfléchissantes."],
+ ["p2","pro","Ensemble veste et pantalon bleu marine","74bd497775e4264e1a24320e34be2903",AD,"Bandes réfléchissantes, poches de travail."],
+ ["p3","pro","Tenue de chantier et d'engin","5a1533ae461722d9e567f9837b424c21",AD,"Tenue de travail bleue à liserés haute visibilité."],
+ ["p4","pro","Polo haute visibilité jaune et marine","8a02676d5a419f4b6bcc404e82e6ff30",AD,"Pour les équipes sur le terrain."],
+ ["p5","pro","Polo à bandes réfléchissantes","98a1378a7e86b9956a34249715bdd828",AD,"Rouge et bleu, bandes réfléchissantes."],
+ ["p6","pro","Tenue blanche et bleu marine","009604f86310e1f2ad63fc24dba1a404",AD,"Tunique et pantalon."],
+ ["p7","pro","Tenue bleu marine","8a236966e6680a5fb32a275900f8a752",AD,"Tunique et pantalon."],
+ ["s1","scolaire","Chemise, cravate et gilet","fde6b7a4ca207ffd4a9c7f2e5e48b314",KID,"Écusson de l'établissement brodé."],
+ ["s2","scolaire","Chemise blanche et pantalon bleu","40118be8fdba96412981c1d9d0c2a08f",KID,"Avec cravate aux couleurs de l'école."],
+ ["s3","scolaire","Polo d'école bleu ciel","9cec427f61309e74b7e747ac36624ac3",KID,"Polo et pantalon bleu marine."],
+ ["s4","scolaire","Survêtement scolaire","35dce5164151a15c3a8b7db6207e7a16",KID,"Bleu marine, pour le sport à l'école."],
+ ["o1","polos","Polo bicolore gris","8e50c2f6f639b59177b7dbdaa4a8236c",AD,"Logo brodé sur la poitrine."],
+ ["o2","polos","Polo technique noir","bb6a6d5d01dc6e01cf1195b84d2a038e",AD,"Tissu technique, léger."],
+ ["o3","polos","Polo vert à empiècements noirs","9a9277c4d7d85c883a6abec0a19deb11",AD,"Bicolore, col contrasté."],
+ ["o4","polos","Polo bleu marine","a5f4aad2a508c41b2c1fd659ef6ab6c4",AD,"Uni, à personnaliser."],
+ ["o5","polos","Polo kaki","1841694ef48e1d2fd89130055d0ec6d4",AD,"Uni, à personnaliser."],
+ ["o6","polos","Polo chiné bleu marine","2e167f1b3e43d799cbe8922ab56f8112",AD,"Empiècements noirs."],
+ ["t1","sport","Ensemble jaune et noir","a83702973a430770d8d008c747e5ddf5",AD,"Maillot, débardeur et short."],
+ ["t2","sport","Maillot blanc et short bleu","8d2a26405ca424b92c2aad39166684e3",AD,"Nom et numéro au dos."],
+ ["t3","sport","Maillot et short verts","af77ce10e777a3109044bcebf3b29423",AD,"Aux couleurs du club."],
+ ["t4","sport","Ensemble d'entraînement rouge et noir","2d5e09fde9ecbe37ebe198a01450df4c",AD,"Pour l'équipe et l'encadrement."],
+ ["t5","sport","Blouson noir col montant","c64f1750fe49290e3f2240319f0c7b16",AD,"Blouson de survêtement."],
+ ["t6","sport","Blouson zippé gris et bleu marine","fdac2a77cd28fc31c5bb0e50575e6d6f",AD,"Blouson de survêtement."],
+ ["m1","tactique","Polo tactique noir","61e992dae53cbf9685d2e89f9ab5ee95",AD,"Écussons et inscriptions brodés."],
+ ["m2","tactique","Polo tactique vert","faf470387b223baa063600f07cc8e3ab",AD,"Coupe ajustée, tissu résistant."],
+ ["m3","tactique","Polo tactique kaki","46ee243e4d2e1332146a2bbee4b68d8d",AD,"Poche zippée sur la manche."],
+ ["a1","acc","Casquette","bda64a505c2bcd5205f66e6e7543af8a",UNI,"Casquette à votre logo. Choisissez la couleur ; une autre teinte est possible sur demande."],
+ ["a3","acc","Chapeau de brousse","f90667c26273ab47c63685ae1f703aa7",UNI,"Chapeau de brousse à votre logo. Choisissez la couleur ; une autre teinte est possible sur demande."]
+].map(([id,r,name,img,sizes,desc])=>({id,r,name,img:B(img),sizes,desc,price:null,stock:null}));
+// Couleurs par produit : 4 couleurs proposées + « Autre » (le client écrit sa couleur). Stock par couleur réglé par l'admin (vide = non suivi).
+Object.assign(P.find(p=>p.id==="a1"),{colors:[{n:"Noir",hex:"#1E1E1E",img:B("bda64a505c2bcd5205f66e6e7543af8a")},{n:"Bleu marine",hex:"#1F2F5C",img:B("c32e02a8962cf1115e69568ea8fefc48")},{n:"Beige",hex:"#D8C3A0",img:B("bd1a1385f958fb9fa910834a55804bef")},{n:"Blanc",hex:"#F7F5EF"}],otherColor:true});
+Object.assign(P.find(p=>p.id==="a3"),{colors:[{n:"Bleu marine",hex:"#1F2F5C",img:B("f90667c26273ab47c63685ae1f703aa7")},{n:"Beige",hex:"#D8C3A0"},{n:"Kaki",hex:"#7A7448"},{n:"Noir",hex:"#1E1E1E"}],otherColor:true});
+// Référence produit : donnée par le gestionnaire de stock à la saisie. Celles-ci sont provisoires.
+const PREF={pro:"PRO",scolaire:"SCO",polos:"POL",sport:"SPO",tactique:"TAC",acc:"ACC",tissus:"TIS"},NUM={};
+// Prix équipe : prix unitaire réduit dès un certain nombre de pièces (réglé par l'administrateur).
+// Exemple donné par MBC : maillot 10 000 FCFA à l'unité, 8 000 FCFA l'unité dès 25 pièces.
+Object.assign(P.find(p=>p.id==="t1"),{price:10000,teamPrice:8000,teamMin:25,sample:true});
+// Techniques possibles par produit (réglées par l'administrateur). Valeurs provisoires, à valider par l'atelier.
+const TECH={sport:["Sublimation","DTF"],polos:["Broderie","DTF"],pro:["Broderie","DTF"],scolaire:["Broderie"],tactique:["Broderie"],acc:["Broderie","DTF","Sublimation"]};
+const TECH_ID={t5:["Broderie","DTF"],t6:["Broderie","DTF"],s4:["Broderie","DTF"]};
+P.forEach(p=>{p.perso=p.perso||TECH_ID[p.id]||TECH[p.r]||[]});
+const optsOf=p=>["Sans personnalisation",...p.perso];
+P.forEach(p=>{NUM[p.r]=(NUM[p.r]||0)+1;p.ref=p.ref||"MBC-"+PREF[p.r]+"-"+String(NUM[p.r]).padStart(3,"0")});
+
+const REAL=[
+ {t:"Tenues de travail",c:"Équipe en tenue bleue à bandes réfléchissantes.",type:"Professionnelle",r:"pro",ph:["da1312a648149e71ccb9eb00ccfa20b8","19fa4669ec4c77ab15af65c744a3f22f","74bd497775e4264e1a24320e34be2903","5a1533ae461722d9e567f9837b424c21"]},
+ {t:"Tenues tactiques",c:"Polos et treillis pour une unité complète.",type:"Militaire et tactique",r:"tactique",ph:["f045732ca6ea1ff5c170319d08c13005","61e992dae53cbf9685d2e89f9ab5ee95","faf470387b223baa063600f07cc8e3ab","46ee243e4d2e1332146a2bbee4b68d8d"]},
+ {t:"Uniformes scolaires",c:"Tuniques, chemises, cravates et survêtements aux couleurs des écoles.",type:"Scolaire",r:"scolaire",ph:["d43118f8dffe0adb2c5634533aef5ab9","fde6b7a4ca207ffd4a9c7f2e5e48b314","40118be8fdba96412981c1d9d0c2a08f","9cec427f61309e74b7e747ac36624ac3","35dce5164151a15c3a8b7db6207e7a16"]},
+ {t:"Maillots de club",c:"Maillots, shorts et ensembles aux couleurs des équipes.",type:"Sport",r:"sport",ph:["5f3afc7868acfbfab18e6206a22ec049","a83702973a430770d8d008c747e5ddf5","8d2a26405ca424b92c2aad39166684e3","af77ce10e777a3109044bcebf3b29423"]},
+ {t:"Polos et casquettes brodés",c:"Polos et casquettes au logo des entreprises et des institutions.",type:"Polos et T-shirts",r:"polos",ph:["8e50c2f6f639b59177b7dbdaa4a8236c","2e167f1b3e43d799cbe8922ab56f8112","bda64a505c2bcd5205f66e6e7543af8a","c32e02a8962cf1115e69568ea8fefc48"]},
+ {t:"Haute visibilité",c:"Polos et tenues réfléchissantes pour les équipes sur le terrain.",type:"Professionnelle",r:"pro",ph:["8a02676d5a419f4b6bcc404e82e6ff30","98a1378a7e86b9956a34249715bdd828","19fa4669ec4c77ab15af65c744a3f22f"]}
+];
+const CLIENTS=[["Direction de l'Intendance","2718cf19a47025a1741523a9dba964ff"],["Armée malienne (FAMA)","150641188f627a6fbaffa2fe866ea5df",["d433c99e3edc927b9c97b598c0a506ee"],"Tenue de l'Armée malienne, maillot et pantalon."],["Police nationale","2b0c2ed40a497630b21f0223faf891de",["8af69de73e986555004dd76956bd3c04"],"Polo manches longues brodé Police."],["Cours Saint Joseph","",["65b6b522084ac9fedc31d9955a42eb40"],"Tenue de sport de l'école, face et dos."],["Notre Dame du Cap Vert",""],["Nasrallah",""],["TER","2ecc8e9198ce6ec6353b00b00b54f45b",["bd1a1385f958fb9fa910834a55804bef"],"Casquette beige brodée."],["ADS","4b85ec86ad4c1ba160868afca05043e2"],["Ageroute Sénégal","869aa0940f4d594bf68d9a8b349a468e",["a0c9e4e3507c71e36de4116e6ecce0c9"],"Gilet haute visibilité bleu marine."],["CETUD","1ee0a7d8cbf7a04bf4a14772c04ede66",["f90667c26273ab47c63685ae1f703aa7"],"Chapeau de brousse bleu marine brodé."],["Ministère du Commerce","03032956ba6e870c771fa417f9da3c0b"],["COJOJ Dakar 2026","c9e2a830b79b3970f2fa996f686646c8"],["Ecobank","0cbd2f847aa1e2c05d557af02cd4e721"],["Orange Guinée","d9e1a3998920c21837ed0495e196ab1c"],["Saer Gold","566618392be80cad87e3fe212eeab64e"],["FAPAL","55aa6068b4924dd9e50016ed4825e6d5",["17f49e908c12a40c691bdabde2d5676f"],"Gilet orange haute visibilité."]];
+function logos(){
+  const item=(c,i,dup)=>`<button class="lg" data-client="${i}" ${dup?'tabindex="-1" aria-hidden="true"':`aria-label="${esc(c[0])} : voir nos réalisations"`}><div class="c">${c[1]?`<img src="${B(c[1])}" alt="" loading="lazy">`:`<b>${esc(c[0])}</b>`}</div><span>${esc(c[0])}</span></button>`;
+  const CL=CLIENTS.map((c,i)=>[c,i]).filter(([,i])=>!(ADM.clientsDel||[]).includes(i));$("logoRow").innerHTML=CL.map(([c,i])=>item(c,i)).join("")+CL.map(([c,i])=>item(c,i,1)).join("");
+  // Défilement continu ; le client peut aussi faire glisser la bande du doigt.
+  const lt=document.querySelector(".lt");let hold=0,last=0;
+  const pause=()=>{hold=performance.now()+2500};
+  ["pointerdown","touchstart","wheel","focusin"].forEach(e=>lt.addEventListener(e,pause,{passive:true}));
+  lt.addEventListener("mouseenter",()=>hold=Infinity);lt.addEventListener("mouseleave",()=>hold=0);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const step=t=>{const dt=Math.min(64,t-(last||t));last=t;
+    if(t>hold&&!lt.closest("[hidden]")){lt.scrollLeft+=dt*0.06;const half=$("logoRow").scrollWidth/2;if(lt.scrollLeft>=half)lt.scrollLeft-=half}
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function openClient(i){
+  const x=clientOf(i),media=[...(x.video?[{v:x.video}]:[]),...x.photos.map(u=>({u}))];
+  const main=media[0];
+  const mainHtml=!main?`<div class="rv" style="display:grid;place-items:center;min-height:260px;background:var(--g2)">${x.logo?`<img src="${B(x.logo)}" alt="" style="width:160px;height:160px;object-fit:contain;background:#fff;border-radius:50%;padding:16px;min-height:0!important;max-height:none!important">`:""}</div>`
+   :`<div class="rv">${main.v?`<video id="rvMain" src="${esc(main.v)}" controls playsinline loop style="width:100%;height:56vh;background:#111"></video>`:`<img id="rvMain" src="${esc(main.u)}" alt="${esc(x.desc)}">`}${media.length>1?`<div class="th">${media.map((m,j)=>m.u?`<button data-th2="${esc(m.u)}" aria-label="Photo ${j+1}" aria-pressed="${j===0}"><img src="${esc(m.u)}" alt=""></button>`:"").join("")}</div>`:""}</div>`;
+  $("sheetBox").innerHTML=`${mainHtml}<div class="in">${x.logo?`<img src="${B(x.logo)}" alt="Logo ${esc(x.n)}" style="width:72px;height:72px;object-fit:contain;background:#fff;border-radius:50%;box-shadow:0 0 0 3px var(--gold);min-height:0!important">`:""}<h3 id="pTitle">${esc(x.n)}</h3><p style="margin:0;color:#4A5A52">${main?esc(x.desc||"Réalisation MBC."):"Les photos de cette réalisation seront ajoutées par l'administrateur."}</p>
+  <a class="btn" href="#realisations" style="background:var(--g);border-color:var(--g);color:var(--cream)">Voir toutes nos réalisations</a>
+  <a class="btn ghost" href="#devis" style="color:var(--g);border-color:var(--g)">Demander un devis</a></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");$("closeSheet").focus();
+}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fcfa=n=>n.toLocaleString("fr-FR")+" FCFA";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}window.MBC_SYNC&&MBC_SYNC(k,v)}};
+// Réglages et modifications faits dans l'espace administrateur (maquette : gardés dans ce navigateur).
+const ADM=store.get("mbc_admin",{prod:{},added:[],cfg:{}});
+Object.assign(CONFIG,ADM.cfg||{});if(!CONFIG.atelierVideo)CONFIG.atelierVideo="media/atelier-visite.mp4";if(!CONFIG.whatsappCommandes)CONFIG.whatsappCommandes="221761384322";if(!CONFIG.whatsappDevis)CONFIG.whatsappDevis="221761384322";
+(ADM.added||[]).forEach(p=>P.push({sizes:AD,perso:[],price:null,stock:null,...p}));
+// Produits supprimés par l'admin
+(ADM.removed||[]).forEach(id=>{const k=P.findIndex(p=>p.id===id);if(k>=0)P.splice(k,1)});
+P.forEach(p=>Object.assign(p,(ADM.prod||{})[p.id]||{}));
+RAYONS.find(r=>r.id==="tissus").hidden=!CONFIG.tissusVisible;
+// Rayons réglés par l'admin : noms, descriptions, visibilité, ordre, techniques par défaut, rayons ajoutés.
+const RAY_BASE=RAYONS.map(r=>({...r})),TECH_ALL=["Broderie","Sublimation","DTF","Sérigraphie"];
+function applyRayons(){
+  const C=ADM.rayons||{},ov=C.ov||{};
+  let list=[...RAY_BASE.map(r=>({...r})),...(C.added||[]).map(r=>({...r,added:true}))].map(r=>({...r,...(ov[r.id]||{})}));
+  if(!ov.tissus||ov.tissus.hidden===undefined){const t=list.find(r=>r.id==="tissus");if(t)t.hidden=!CONFIG.tissusVisible}
+  const ord=C.order||[];list.sort((a,b)=>{const x=ord.indexOf(a.id),y=ord.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
+  RAYONS.splice(0,RAYONS.length,...list);
+  P.forEach(p=>{const t=(ov[p.r]||{}).tech;if(t&&!((ADM.prod||{})[p.id]||{}).perso&&!TECH_ID[p.id])p.perso=t.slice()});
+}
+applyRayons();
+let cart=store.get("mbc_cart",[]).filter(l=>P.some(p=>p.id===l.id)),cur="pro";
+
+const HANGER='<svg class="hk" viewBox="0 0 40 26" aria-hidden="true"><path d="M20 1.5c2.6 0 4 1.6 4 3.4 0 2-2 2.6-4 3.9v2.2M20 11 3 22.5h34z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function aisles(){
+  $("aisles").innerHTML=RAYONS.filter(r=>!r.hidden).map(r=>{const isP=r.id==="packs",it=(isP?[...new Set(PACKS.flatMap(k=>k.items))].map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.r===r.id&&!p.hidden)).slice(0,2);
+    return `<button class="aisle" data-r="${r.id}" aria-pressed="${r.id===cur}"><span class="mrod" aria-hidden="true"></span><span class="mh" aria-hidden="true">${(it.length?it:[0,0]).map(p=>`<span class="mf">${HANGER}<span class="mi">${p?`<img src="${p.img}" alt="" loading="lazy">`:""}</span></span>`).join("")}</span><span class="mn">${esc(r.name)}</span></button>`}).join("");
+}
+function grid(){
+  sugg();
+  $("grid").classList.toggle("pk1",cur==="packs");
+  if(cur==="packs"){const r=RAYONS.find(x=>x.id==="packs");$("rTitle").textContent=r.name;$("rDesc").textContent=r.desc;$("rCount").textContent=SHOWN().length+" packs";$("grid").innerHTML=packCards();requestAnimationFrame(()=>document.querySelector(".aisle[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"center"}));return}
+  requestAnimationFrame(()=>document.querySelector(".aisle[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"center"}));
+  const r=RAYONS.find(x=>x.id===cur),items=P.filter(p=>p.r===cur&&!p.hidden);
+  $("rTitle").textContent=r.name;$("rDesc").textContent=r.desc;
+  $("rCount").textContent=items.length+" modèle"+(items.length>1?"s":"");
+  if(!items.length){$("grid").innerHTML=`<div class="empty2" style="grid-column:1/-1">Les modèles de ce rayon arrivent bientôt. En attendant, <a href="#devis">demandez un devis</a> : nous vous répondons avec le catalogue.</div>`;return}
+  $("grid").innerHTML=items.map(p=>`<article class="card"><button class="ph" data-p="${p.id}" aria-label="Voir ${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"></button><div class="b"><span class="ref">Réf. ${esc(p.ref)}</span><h4>${esc(p.name)}</h4><span class="tech">${p.perso.map(esc).join(" · ")}</span>${price(p)}${pk.on?`<button class="add tog" data-tog="${p.id}" aria-pressed="${pk.items.includes(p.id)}">${pk.items.includes(p.id)?"✓ Dans mon pack":"+ Ajouter au pack"}</button>`:`<button class="add" data-p="${p.id}">Choisir ce modèle</button>`}</div></article>`).join("")||`<p>Ce rayon sera bientôt rempli.</p>`;
+}
+function price(p){
+  if(!p.price)return `<span class="pr na">Prix à venir</span>`;
+  return `<span class="pr">${fcfa(p.price)} l'unité</span>`+(p.teamPrice?`<span class="team">${fcfa(p.teamPrice)} l'unité dès ${p.teamMin} pièces</span>`:"")+(p.sample?`<small style="color:#7A6A4A">Prix d'exemple</small>`:"");
+}
+const qtyOf=id=>cart.filter(l=>l.id===id).reduce((a,l)=>a+l.qty,0);
+const unit=(p,n)=>p.teamPrice&&n>=p.teamMin?p.teamPrice:p.price;
+function gal(){
+  $("gal").innerHTML=REAL.map((r,i)=>`<figure><button class="rc" data-real="${i}" aria-label="Voir le projet ${esc(r.t)}"><div class="patch"><img src="${B(r.ph[0])}" alt="${esc(r.c)}" loading="lazy"><span class="more">Voir le projet · ${r.ph.length} photos</span></div></button><figcaption><b>${esc(r.t)}</b>${esc(r.c)}</figcaption></figure>`).join("");
+}
+function openReal(i){
+  const r=REAL[i];
+  $("sheetBox").innerHTML=`<div class="rv"><img id="rvMain" src="${B(r.ph[0])}" alt="${esc(r.c)}"><div class="th">${r.ph.map((id,j)=>`<button data-th="${id}" aria-label="Photo ${j+1}" aria-pressed="${j===0}"><img src="${B(id)}" alt=""></button>`).join("")}</div></div><div class="in"><h3 id="pTitle">${esc(r.t)}</h3><p style="margin:0;color:#4A5A52">${esc(r.c)}</p>
+  <a class="btn" href="#boutique-${r.r}" style="background:var(--g);border-color:var(--g);color:var(--cream)">Voir les modèles de ce rayon</a>
+  <a class="btn ghost" href="#devis" data-dtype="${esc(r.type)}" style="color:var(--g);border-color:var(--g)">Je veux une tenue similaire</a></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");$("closeSheet").focus();
+}
+let sel={};
+const colStock=c=>c.st===undefined||c.st===null||c.st===""?null:+c.st;
+function colorsHtml(p){if(!p.colors||!p.colors.length)return "";
+  return `<div><b style="color:var(--g)">Couleur</b> <span id="colName" style="color:#4A5A52"></span><div class="sw" id="oCol">${p.colors.map((c,i)=>{const st=colStock(c),out=st===0;return `<button data-col="${i}" aria-pressed="false" class="${out?"out":""}" aria-label="${esc(c.n)}${out?" — épuisé":""}"><i style="background:${esc(c.hex||"#ccc")}"></i><span>${esc(c.n)}</span>${out?"<em>Épuisé</em>":st!==null&&st<=5?`<em class="few">Plus que ${st}</em>`:""}</button>`}).join("")}${p.otherColor?`<button data-col="other" aria-pressed="false"><i class="oth"></i><span>Autre</span></button>`:""}</div><input id="colOther" placeholder="Écrivez la couleur souhaitée" hidden style="margin-top:8px"></div>`}
+function openSheet(id){
+  const p=P.find(x=>x.id===id);sel={id,size:p.sizes.length===1?p.sizes[0]:null,perso:PERSO[0],qty:1,color:null};
+  $("sheetBox").innerHTML=`<img id="pImg" src="${p.img}" alt="${esc(p.name)}"><div class="in"><span class="ref">Réf. ${esc(p.ref)}</span><h3 id="pTitle">${esc(p.name)}</h3><p style="margin:0;color:#4A5A52">${esc(p.desc)}</p>${price(p)}
+  ${colorsHtml(p)}
+  <div><b style="color:var(--g)">Taille</b><div class="opts" id="oSize">${p.sizes.map(s=>`<button data-s="${esc(s)}" aria-pressed="${s===sel.size}">${esc(s)}</button>`).join("")}</div></div>
+  <div><b style="color:var(--g)">Personnalisation possible sur ce modèle</b><div class="opts" id="oPerso">${optsOf(p).map(s=>`<button data-o="${esc(s)}" aria-pressed="${s===sel.perso}">${esc(s)}</button>`).join("")}</div></div>
+  <div style="display:flex;align-items:center;gap:12px"><b style="color:var(--g)">Quantité</b><div class="qty"><button id="qm" aria-label="Moins">−</button><span id="qv" style="min-width:32px;text-align:center;font-weight:600">1</span><button id="qp" aria-label="Plus">+</button></div></div>
+  <p id="sErr" style="color:#A33;margin:0;min-height:1.2em" role="alert"></p>
+  <button class="btn" id="addSel" style="background:var(--g);border-color:var(--g);color:var(--cream)">Ajouter au panier</button></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");$("closeSheet").focus();
+}
+function openDevis(type){closeAll();if(type)$("dType").value=type;$("devisSheet").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("dNom").focus(),50)}
+function closeAll(){if(curView!=="atelier"&&$("aVidEl"))$("aVidEl").pause();document.querySelectorAll("#sheetBox video").forEach(v=>v.pause());document.querySelectorAll("#svGrid .cv").forEach(cv=>cv._vis&&svStep(cv,false));$("callSheet")?.classList.remove("on");$("devisSheet")?.classList.remove("on");$("goSheet")?.classList.remove("on");$("sheet").classList.remove("on");$("drawer").classList.remove("on");$("drawer").setAttribute("aria-hidden","true");$("scrim").classList.remove("on")}
+function save(){store.set("mbc_cart",cart);const n=cart.reduce((a,l)=>a+l.qty,0);$("count").textContent=n;$("count2").textContent=n}
+function addSel(){
+  const p=P.find(x=>x.id===sel.id);
+  if(p.colors&&p.colors.length){if(sel.color==="other"){const v=$("colOther").value.trim();if(!v){$("sErr").textContent="Écrivez la couleur souhaitée.";$("colOther").focus();return}sel.colorName="Autre : "+v}else if(sel.color===null){$("sErr").textContent="Choisissez une couleur.";return}else sel.colorName=p.colors[sel.color].n}
+  if(!sel.size){$("sErr").textContent="Choisissez une taille.";return}
+  const color=p.colors&&p.colors.length?sel.colorName:"";
+  const k=sel.id+"|"+sel.size+"|"+sel.perso+"|"+color,l=cart.find(x=>x.k===k);
+  l?l.qty+=sel.qty:cart.push({k,id:sel.id,size:sel.size,perso:sel.perso,color,qty:sel.qty});
+  save();closeAll();openCart();
+}
+function openCart(){
+  const rows=cart.map((l,i)=>{const p=P.find(x=>x.id===l.id);return p?`<div class="line"><img src="${p.img}" alt=""><div><span class="ref">Réf. ${esc(p.ref)}</span><h5>${esc(p.name)}</h5><small>${l.color?esc(l.color)+" · ":""}${esc(l.size)} · ${esc(l.perso)}</small><br><small>${p.price?fcfa(unit(p,qtyOf(p.id))*l.qty)+(unit(p,qtyOf(p.id))<p.price?" · prix équipe":""):"Prix à venir"}</small></div><div class="qty"><button data-m="${i}" aria-label="Retirer un">−</button><span>${l.qty}</span><button data-pl="${i}" aria-label="Ajouter un">+</button></div><button class="del" data-del="${i}" aria-label="Supprimer ${esc(p.name)} ${esc(l.size)} du panier">Supprimer</button></div>`:""}).join("");
+  $("lines").innerHTML=rows||`<p>Votre panier est vide. Entrez dans un rayon pour choisir vos modèles.</p>`;
+  const priced=cart.every(l=>P.find(x=>x.id===l.id)?.price),total=cart.reduce((a,l)=>{const p=P.find(x=>x.id===l.id);return a+(p?.price?unit(p,qtyOf(p.id)):0)*l.qty},0);
+  const hint=[...new Set(cart.map(l=>l.id))].map(id=>P.find(x=>x.id===id)).filter(p=>p&&p.teamPrice&&qtyOf(p.id)<p.teamMin).map(p=>`Plus que ${p.teamMin-qtyOf(p.id)} pièce(s) « ${esc(p.name)} » pour passer au prix équipe (${fcfa(p.teamPrice)} l'unité).`).join("<br>");
+  $("cartFoot").innerHTML=cart.length?`<div id="clearBox"><button class="clear" id="clearAsk">Vider le panier</button></div>${hint?`<p style="margin:0;font-size:14px;color:#7A5A1E;background:#F5E7C6;padding:10px 12px;border-radius:10px">${hint}</p>`:""}<div class="tot"><span>Total</span><span>${priced?fcfa(total):"Sur confirmation"}</span></div>
+  <label>Votre nom<input id="cNom" autocomplete="name"></label><label>Téléphone<input id="cTel" type="tel" autocomplete="tel"></label>
+  <label>Réception<select id="cRec"><option>Retrait à l'atelier</option><option>Livraison</option></select></label>
+  <button class="btn" id="order">Commander sur WhatsApp</button><div id="oOut"></div>`:"";
+  $("drawer").classList.add("on");$("drawer").setAttribute("aria-hidden","false");$("scrim").classList.add("on");$("closeCart").focus();
+}
+function send(num,text,out){
+  if(num){const a=document.createElement("a");a.href="https://wa.me/"+num+"?text="+encodeURIComponent(text);a.target="_blank";a.rel="noopener";a.textContent="Ouvrir WhatsApp pour envoyer";a.className="btn";out.innerHTML=`<p style="margin:8px 0;color:#4A5A52;font-size:14px">WhatsApp s'ouvre avec votre message prêt : il ne reste qu'à appuyer sur Envoyer. S'il ne s'ouvre pas, touchez le bouton ci-dessous.</p>`;out.append(a);try{window.open(a.href,"_blank","noopener")}catch(_){}return}
+  out.innerHTML=`<p style="margin:8px 0;color:#6B6150;font-size:14px">Maquette : le numéro WhatsApp sera ajouté dans les réglages. Voici le message qui partira :</p><div class="msg"></div><button class="btn ghost" style="color:var(--g);margin-top:8px" type="button">Copier le message</button>`;
+  out.querySelector(".msg").textContent=text;
+  out.querySelector("button").onclick=e=>navigator.clipboard?.writeText(text).then(()=>e.target.textContent="Message copié",()=>{});
+}
+function orderDone(ref,nom,text){
+  cart=[];save();
+  $("lines").innerHTML=`<div class="thanks"><div class="seal" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+  <h3>Merci pour votre commande${nom?", "+esc(nom):""} !</h3>
+  <p>Votre commande <span class="refb">${esc(ref)}</span> est bien enregistrée. Dernière étape : l'envoyer à notre équipe sur WhatsApp.</p>
+  <div id="orderOut"></div>
+  <p style="color:#4A5A52">Ensuite, notre équipe vous contacte pour confirmer les tailles, la personnalisation, le prix et la date de remise. Merci de faire confiance à MBC et au savoir-faire local.</p>
+  <button class="btn" type="button" id="orderBack" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Continuer mes achats</button></div>`;
+  $("cartFoot").innerHTML="";
+  send(CONFIG.whatsappCommandes,text,$("orderOut"));
+  store.set("mbc_devis_pending",{ref,nom,t:Date.now(),kind:"cmd"});
+  $("orderOut").addEventListener("click",e=>{if(e.target.closest("a"))store.set("mbc_devis_pending",{ref,nom,t:Date.now(),sent:true,kind:"cmd"})});
+  $("drawer").scrollTop=0;
+}
+function order(){
+  const nom=$("cNom").value.trim(),tel=$("cTel").value.trim();
+  if(!nom||!tel){$("oOut").innerHTML=`<p style="color:#A33" role="alert">Indiquez votre nom et votre téléphone.</p>`;return}
+  const lines=cart.map(l=>{const p=P.find(x=>x.id===l.id);return `• ${l.qty} × [${p.ref}] ${p.name}${l.color?" — "+l.color:""} — ${l.size} — ${l.perso}${p.price?" — "+fcfa(unit(p,qtyOf(p.id)))+" l'unité"+(unit(p,qtyOf(p.id))<p.price?" (prix équipe)":"")+" = "+fcfa(unit(p,qtyOf(p.id))*l.qty):""}`});
+  const priced=cart.every(l=>P.find(x=>x.id===l.id)?.price),tot=cart.reduce((a,l)=>{const p=P.find(x=>x.id===l.id);return a+(p.price?unit(p,qtyOf(p.id)):0)*l.qty},0);
+  if(priced)lines.push("\nTotal : "+fcfa(tot));
+  const ref="CMD-"+new Date().toLocaleDateString("fr-FR").split("/").reverse().join("")+"-"+String(Date.now()).slice(-4);
+  const text=`Bonjour MBC, je souhaite commander (${ref}) :\n${lines.join("\n")}\n\nNom : ${nom}\nTéléphone : ${tel}\nRéception : ${$("cRec").value}`;
+  const all=store.get("mbc_orders",[]);all.push({ref,date:new Date().toISOString(),nom,tel,rec:$("cRec").value,lines:cart.map(l=>({...l,ref:P.find(x=>x.id===l.id).ref,name:P.find(x=>x.id===l.id).name})),statut:"Nouvelle"});store.set("mbc_orders",all);
+  orderDone(ref,nom,text);
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.r){cur=t.dataset.r;aisles();grid()}
+  else if(t.dataset.p)openSheet(t.dataset.p);
+  else if(t.dataset.col!==undefined){const p=P.find(x=>x.id===sel.id),v=t.dataset.col;
+    if(v!=="other"&&colStock(p.colors[+v])===0){$("sErr").textContent=`La couleur ${p.colors[+v].n} est épuisée pour le moment. Choisissez une autre couleur ou écrivez-nous.`;return}
+    sel.color=v==="other"?"other":+v;$("oCol").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t));$("sErr").textContent="";
+    $("colOther").hidden=v!=="other";if(v==="other")$("colOther").focus();
+    $("colName").textContent=v==="other"?"· autre couleur":"· "+p.colors[+v].n;
+    const im=v!=="other"&&p.colors[+v].img;$("pImg").src=im||p.img}
+  else if(t.id==="vBtn")openAtelierVideo();
+  else if(t.dataset.sv)openSv(t.dataset.sv);
+  else if(t.dataset.s){sel.size=t.dataset.s;$("oSize").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t));$("sErr").textContent=""}
+  else if(t.dataset.o){sel.perso=t.dataset.o;$("oPerso").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t))}
+  else if(t.id==="qm"||t.id==="qp"){sel.qty=Math.max(1,sel.qty+(t.id==="qp"?1:-1));$("qv").textContent=sel.qty}
+  else if(t.id==="addSel")addSel();
+  else if(t.id==="closeSheet"||t.id==="closeCart")closeAll();
+  else if(t.id==="openCart"||t.id==="tabCart")openCart();
+  else if(t.dataset.m!==undefined){const l=cart[+t.dataset.m];if(--l.qty<1)cart.splice(+t.dataset.m,1);save();openCart()}
+  else if(t.dataset.pl!==undefined){cart[+t.dataset.pl].qty++;save();openCart()}
+  else if(t.id==="order")order();
+  else if(t.dataset.del!==undefined){cart.splice(+t.dataset.del,1);save();openCart()}
+  else if(t.id==="clearAsk"){$("clearBox").innerHTML=`<div class="conf" role="alert">Vider tout le panier ? <button class="clear" id="clearYes">Oui, vider</button><button class="clear" id="clearNo" style="color:var(--g)">Annuler</button></div>`;$("clearYes").focus()}
+  else if(t.id==="clearYes"){cart=[];save();openCart()}
+  else if(t.id==="clearNo")openCart();
+  else if(t.dataset.guide)openGuide();
+  else if(t.id==="pin"){$("goSheet").classList.add("on");$("scrim").classList.add("on");$("goYes").focus()}
+  else if(t.dataset.num){const n=t.dataset.num;$("callNum").textContent="+221 "+t.textContent.trim();$("callCopy").dataset.copy="+221 "+t.textContent.trim();$("callCopy").textContent="Copier le numéro";$("callTel").href="tel:+221"+n;$("callWa").href="https://wa.me/221"+n+"?text="+encodeURIComponent("Bonjour MBC, je vous contacte depuis votre site.");$("callSheet").classList.add("on");$("scrim").classList.add("on");$("callTel").focus()}
+  else if(t.id==="callNo")closeAll();
+  else if(t.dataset.copy){const v=t.dataset.copy,lab=t.textContent;navigator.clipboard?.writeText(v).then(()=>{t.textContent="Copié ✓";setTimeout(()=>t.textContent=lab,2000)},()=>{t.textContent=v})}
+  else if(t.id==="goNo"||t.id==="closeDevis")closeAll();
+  else if(t.dataset.odel!==undefined){const i=+t.dataset.odel;if(AST.delAsk===i){const O=store.get("mbc_orders",[]);O.splice(i,1);store.set("mbc_orders",O);AST.delAsk=null}else AST.delAsk=i;admin()}
+  else if(t.id==="admMenuBtn"){AST.menu=!AST.menu;admin()}
+  else if(AST.menu&&!t.closest("#admMenu")&&$("admMenu")){AST.menu=false;$("admMenu").classList.remove("open");$("admMenuBtn").setAttribute("aria-expanded","false")}
+  else if(t.id==="rayAdd")editRayon(null);
+  else if(t.dataset.redit)editRayon(t.dataset.redit);
+  else if(t.dataset.rup!==undefined||t.dataset.rdn!==undefined){const i=+(t.dataset.rup??t.dataset.rdn),j=t.dataset.rup!==undefined?i-1:i+1,ids=RAYONS.map(r=>r.id);[ids[i],ids[j]]=[ids[j],ids[i]];rayCfg().order=ids;rayRefresh()}
+  else if(t.dataset.rdel){const id=t.dataset.rdel;if(AST.rdelAsk===id){const C=rayCfg();C.added=C.added.filter(r=>r.id!==id);delete C.ov[id];if(C.order)C.order=C.order.filter(x=>x!==id);AST.rdelAsk=null;if(cur===id)cur=RAYONS.find(r=>r.id!==id&&!r.hidden&&r.id!=="packs").id;closeAll();rayRefresh()}else{AST.rdelAsk=id;editRayon(id)}}
+  else if(t.dataset.delk){const k=t.dataset.delk;if(AST.ask===k)doDelete(k);else{AST.ask=k;if(k.startsWith("prod:")&&$("pForm")){t.textContent="Confirmer la suppression"}else admin()}}
+  else if(t.dataset.svedit)editSv(t.dataset.svedit);
+  else if(t.id==="svAdd"){const A=svCfg(),id="e"+Date.now();A.added.push({id,t:"Nouvelle étape",d:"",m:[]});saveAdm();editSv(id)}
+  else if(t.dataset.svodel){const [id,k]=t.dataset.svodel.split(":"),o=svCfg().ov[id];o.del=[...(o.del||[]),+k];saveAdm();editSv(id);svGrid()}
+  else if(t.dataset.svpdel){const [id,k]=t.dataset.svpdel.split(":"),o=svCfg().ov[id];o.photos.splice(+k,1);saveAdm();editSv(id);svGrid()}
+  else if(t.dataset.atab){AST.tab=t.dataset.atab;AST.menu=false;admin();scrollTo(0,0)}
+  else if(t.dataset.cedit!==undefined)editClient(+t.dataset.cedit);
+  else if(t.id==="cpSave"){const i=+t.dataset.ci;ADM.clients=ADM.clients||{};const c=ADM.clients[i]=ADM.clients[i]||{};c.video=$("cpVid").value.trim();c.desc=$("cpDesc").value.trim();saveAdm();closeAll();dam();admin()}
+  else if(t.dataset.cpdel){const [i,j]=t.dataset.cpdel.split(":").map(Number);ADM.clients[i].photos.splice(j,1);saveAdm();editClient(i);dam()}
+  else if(t.dataset.rbdel!==undefined){ADM.real.photos.splice(+t.dataset.rbdel,1);saveAdm();admin();realBg()}
+  else if(t.id==="admOut"){try{sessionStorage.removeItem("mbc_demo_adm")}catch(_){}if(window.MBC_POST)MBC_POST("api/login.php",{action:"logout"}).finally(()=>location.reload());else location.reload()}
+  else if(t.id==="admAdd")editProd(null);
+  else if(t.dataset.edit)editProd(t.dataset.edit);
+  else if(t.dataset.avok!==undefined||t.dataset.avno!==undefined){const A=store.get("mbc_avis",[]),i=+(t.dataset.avok??t.dataset.avno);A[i].statut=t.dataset.avok!==undefined?"Publié":"Refusé";store.set("mbc_avis",A);admin();avisPublic()}
+  else if(t.id==="devisBack"){closeAll();devisReset();location.hash="boutique"}
+  else if(t.id==="devisNew")devisReset();
+  else if(t.id==="orderBack"){closeAll();location.hash="boutique"}
+  else if(t.id==="fab"){$("guide").classList.contains("on")?closeGuide():openGuide()}
+  else if(t.id==="gClose")closeGuide();
+  else if(t.dataset.gwho){G.who=t.dataset.gwho;guide(2)}
+  else if(t.dataset.gdom)guideResult(t.dataset.gdom);
+  else if(t.dataset.gstep)guide(+t.dataset.gstep);
+  else if(t.dataset.real!==undefined)openReal(+t.dataset.real);
+  else if(t.dataset.client!==undefined)openClient(+t.dataset.client);
+  else if(t.dataset.th2){const m=$("rvMain");if(m.tagName==="VIDEO"){const im=document.createElement("img");im.id="rvMain";m.replaceWith(im)}$("rvMain").src=t.dataset.th2;t.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t))}
+  else if(t.dataset.th){$("rvMain").src=B(t.dataset.th);t.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t))}
+  else if(t.dataset.pack){closeGuide();startPack(t.dataset.pack)}
+  else if(t.dataset.tog)togPack(t.dataset.tog);
+  else if(t.id==="pbGo")openPack();
+  else if(t.id==="pbStop")stopPack();
+  else if(t.id==="morePack")closeAll();
+  else if(t.dataset.rm){togPack(t.dataset.rm);if(pk.items.length)openPack();else closeAll()}
+  else if(t.id==="addPack")addPack();
+  else if(t.dataset.star){note=+t.dataset.star;stars()}
+});
+$("scrim").onclick=closeAll;
+// Fermer une fenêtre en touchant à côté : sur toutes les fenêtres (produit, devis, appel, itinéraire, réalisations, admin) et le guide.
+document.addEventListener("click",e=>{
+  if(e.target.classList&&e.target.classList.contains("sheet")&&e.target.classList.contains("on")){closeAll();return}
+  const g=$("guide");const path=e.composedPath();if(g&&g.classList.contains("on")&&!path.includes(g)&&!path.includes($("fab")))closeGuide();
+});
+document.addEventListener("click",e=>{if(e.target.closest("#goYes"))setTimeout(closeAll,300);const a=e.target.closest('a[href="#devis"]');if(a){e.preventDefault();closeGuide();openDevis(a.dataset.dtype)}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();closeGuide()}});
+addEventListener("hashchange",closeGuide);
+$("devisForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim(),ref="DEV-"+String(Date.now()).slice(-6);
+  const text=`Bonjour MBC, demande de devis (${ref}) :\nStructure : ${v("dNom")}\nTéléphone : ${v("dTel")}\nTenue : ${v("dType")}\nQuantité : ${v("dQte")||"à préciser"}\nPersonnalisation : ${v("dPerso")}\nDélai : ${v("dDelai")||"à préciser"}\nBesoin : ${v("dMsg")||"—"}`;
+  const all=store.get("mbc_devis",[]);all.push({ref,date:new Date().toISOString(),nom:v("dNom"),tel:v("dTel"),type:v("dType"),qte:v("dQte"),perso:v("dPerso"),delai:v("dDelai"),msg:v("dMsg"),statut:"Nouveau"});store.set("mbc_devis",all);
+  devisDone(ref,v("dNom"),text);
+});
+function devisDone(ref,nom,text){
+  const f=$("devisForm");f.hidden=true;
+  let box=$("devisThanks");if(!box){box=document.createElement("div");box.id="devisThanks";f.after(box)}
+  box.className="thanks";box.hidden=false;
+  box.innerHTML=`<div class="seal" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+  <h3>Merci pour votre confiance${nom?", "+esc(nom):""} !</h3>
+  <p>Votre demande <span class="refb">${esc(ref)}</span> est bien enregistrée. Il ne reste qu'une étape : l'envoyer à notre équipe sur WhatsApp.</p>
+  <div id="devisOut"></div>
+  <p style="color:#4A5A52">Ensuite, nos équipes prennent le relais : un conseiller MBC vous contacte dans les meilleurs délais, vous présente notre catalogue et vous accompagne jusqu'à la tenue qui vous ressemble.</p>
+  <div class="acts"><button class="btn ghost" type="button" id="devisNew" style="color:var(--g);border-color:var(--g)">Nouvelle demande</button><button class="btn" type="button" id="devisBack" style="background:var(--g);border-color:var(--g);color:var(--cream)">Retour à la boutique</button></div>`;
+  send(CONFIG.whatsappDevis,text,$("devisOut"));
+  store.set("mbc_devis_pending",{ref,nom,t:Date.now()});
+  $("devisOut").addEventListener("click",e=>{if(e.target.closest("a"))store.set("mbc_devis_pending",{ref,nom,t:Date.now(),sent:true})});
+  $("devisSheet").querySelector(".dbox").scrollTop=0;
+}
+function devisReset(){$("devisForm").reset();$("devisForm").hidden=false;const b=$("devisThanks");if(b)b.hidden=true}
+function devisToast(){
+  const p=store.get("mbc_devis_pending",null);if(!p||!p.sent)return;
+  store.set("mbc_devis_pending",null);
+  const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");
+  t.innerHTML=`<div class="seal" style="width:40px;height:40px;border-radius:50%;background:var(--g);color:var(--gold);display:grid;place-items:center" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><div><b>Merci${p.nom?", "+esc(p.nom):""} ! Votre ${p.kind==="cmd"?"commande":"demande"} est entre de bonnes mains.</b><span>${p.kind==="cmd"?"Notre équipe vous contacte pour confirmer votre commande dans les meilleurs délais.":"Nos équipes s'occupent du reste et reviennent vers vous dans les meilleurs délais avec notre catalogue."} Merci d'avoir choisi MBC.</span></div><button class="x" aria-label="Fermer">×</button>`;
+  t.querySelector("button").onclick=()=>t.remove();document.body.append(t);setTimeout(()=>t.remove(),12000);
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")devisToast()});
+addEventListener("focus",devisToast);
+function sugg(){
+  const id=SUGG[cur],k=PACKS.find(x=>x.id===id);
+  const dv=`<p class="dvline">Besoin d'une commande sur mesure ? <a href="#devis">Demander un devis</a></p>`;
+  if(!k||pk.on){$("sugg").innerHTML=pk.on?"":dv;return}
+  const it=k.items.map(i=>P.find(p=>p.id===i));
+  $("sugg").innerHTML=`<aside class="sg" aria-label="Suggestion"><div class="sgi">${it.map(p=>`<img src="${p.img}" alt="">`).join("")}</div><div class="sgt"><small>Vous habillez une équipe ?</small><b>${esc(k.name)} : ${esc(k.txt)}</b><span>Prix équipe dès 25 pièces, tailles au choix pour chaque personne.</span></div><div class="sga"><button class="btn" data-pack="${k.id}">Partir de ce pack</button><button class="linkbtn" data-pack="custom" style="color:var(--cream)">Composer le mien</button></div></aside>`+dv;
+}
+// Rayons de l'accueil : chaque rayon est une case avec une tringle (un bâton) où pendent quelques modèles.
+function chips(){
+  $("chips").innerHTML=RAYONS.filter(r=>!r.hidden).map(r=>{
+    const isP=r.id==="packs",items=isP?[...new Set(PACKS.flatMap(k=>k.items))].map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.r===r.id&&!p.hidden),n=isP?SHOWN().length:items.length;
+    const hang=items.slice(0,3);
+    return `<a class="rail${isP?" gold":""}" href="#boutique-${r.id}" aria-label="${esc(r.name)} : ${n} ${isP?"pack":"modèle"}${n>1?"s":""}">
+      <div class="rod" aria-hidden="true"><i></i></div>
+      <div class="hang" aria-hidden="true">${hang.length?hang.map((p,j)=>`<figure style="--d:${j*.15}s">${HANGER}<span><img src="${p.img}" alt="" loading="lazy"></span></figure>`).join(""):`<figure class="vide">${HANGER}<span></span></figure><figure class="vide">${HANGER}<span></span></figure>`}</div>
+      <div class="lab"><b>${esc(r.name)}</b><small>${n?n+" "+(isP?"pack":"modèle")+(n>1?"s":""):"Bientôt"}</small><em aria-hidden="true">→</em></div></a>`}).join("");
+}
+function heroVideo(){
+  if(!CONFIG.heroVideo||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const v=document.createElement("video");Object.assign(v,{src:CONFIG.heroVideo,muted:true,loop:true,autoplay:true,playsInline:true,poster:"_blob/63baca21cad26f47f7a308297398fc04"});
+  v.setAttribute("aria-hidden","true");v.onerror=()=>v.remove();v.style.cssText="position:absolute;inset:0";$("heroMedia").insertBefore(v,$("pin"));
+}
+const PACKS=[
+ {id:"club",name:"Pack club",items:["t1","t5"],txt:"Maillot et short, avec blouson."},
+ {id:"entreprise",name:"Pack entreprise",items:["o4","a1"],txt:"Polo et casquette brodés."},
+ {id:"chantier",name:"Pack chantier",items:["p1","p4"],txt:"Tenue réfléchissante et polo haute visibilité."},
+ {id:"ecole",name:"Pack école",items:["s1","s4"],txt:"Uniforme de classe et survêtement de sport.",extra:true},
+ {id:"securite",name:"Pack sécurité",items:["m1","a1"],txt:"Polo tactique et casquette brodés.",extra:true},
+ {id:"evenement",name:"Pack événement",items:["o1","a1"],txt:"Polo et casquette aux couleurs de l'événement.",extra:true}
+];
+PACKS.forEach(k=>k.items=k.items.filter(id=>P.some(p=>p.id===id)));
+const SHOWN=()=>PACKS.filter(k=>!k.extra);
+// Suggestions : rayon -> pack conseillé
+const SUGG={pro:"chantier",scolaire:"ecole",polos:"entreprise",sport:"club",tactique:"securite",acc:"entreprise"};
+function promoPacks(){
+  if(!$("promoPacks"))return;
+  $("promoPacks").innerHTML=SHOWN().map(k=>{const p=P.find(x=>x.id===k.items[0]);return `<li><button data-pack="${k.id}" aria-label="Composer le ${esc(k.name.toLowerCase())}"><img src="${p.img}" alt=""><div><b>${esc(k.name)}</b><span>${esc(k.txt)}</span></div></button></li>`}).join("");
+}
+function packCards(){
+  return SHOWN().map(k=>{const it=k.items.map(i=>P.find(p=>p.id===i));return `<article class="pk"><div class="im">${it.map(p=>`<img src="${p.img}" alt="" loading="lazy">`).join("")}</div><h4>${esc(k.name)}</h4><p style="margin:0;color:var(--mut)">${esc(k.txt)}</p><ul>${it.map(p=>`<li>${esc(p.name)} <small>(${esc(p.ref)})</small></li>`).join("")}</ul><button class="btn" data-pack="${k.id}">Partir de ce pack</button></article>`}).join("")+`<article class="pk" style="background:var(--g2);border:2px dashed var(--gold)"><h4>Mon pack sur mesure</h4><p style="margin:0;color:var(--mut)">Composez votre propre tenue d'équipe : parcourez les rayons et cochez les articles qui vous intéressent.</p><button class="btn" data-pack="custom">Composer mon pack</button></article>`;
+}
+// Mode « Composer mon pack » : le client coche des articles dans tous les rayons.
+const pk={on:false,items:[],name:"Mon pack",perso:{}};
+function startPack(id){
+  const k=PACKS.find(x=>x.id===id);
+  pk.on=true;pk.items=k?[...k.items]:[];pk.name=k?k.name:"Mon pack";
+  const first=k?P.find(p=>p.id===k.items[0]).r:"pro";
+  location.hash="boutique-"+first;cur=first;aisles();grid();packBar();
+}
+function stopPack(){pk.on=false;pk.items=[];pk.perso={};packBar();grid()}
+function togPack(id){const i=pk.items.indexOf(id);i<0?pk.items.push(id):pk.items.splice(i,1);grid();packBar()}
+function packBar(){
+  const b=$("packBar");b.hidden=!pk.on||curView!=="boutique";document.body.classList.toggle("packing",pk.on);if(!pk.on)return;
+  const n=pk.items.length;
+  $("pbTxt").innerHTML=`<b>${esc(pk.name)}</b> · ${n} article${n>1?"s":""} choisi${n>1?"s":""}<small>Parcourez les rayons et cochez les articles de votre tenue d'équipe.</small>`;
+  $("pbGo").disabled=!n;
+}
+function openPack(){
+  sel={perso:"Broderie"};
+  const it=pk.items.map(i=>P.find(p=>p.id===i));
+  $("sheetBox").innerHTML=`<img src="${it[0].img}" alt=""><div class="in"><h3 id="pTitle">${esc(pk.name)}</h3>
+  <div><b style="color:var(--g)">Chaque membre de l'équipe reçoit</b><small style="display:block;color:#6B6150">Pour chaque article, seules les techniques possibles sont proposées.</small><ul class="pkl">${it.map(p=>`<li><img src="${p.img}" alt=""><span><small class="ref">Réf. ${esc(p.ref)}</small><br>${esc(p.name)}<select id="pp-${p.id}" aria-label="Personnalisation pour ${esc(p.name)}">${optsOf(p).map(o=>`<option ${o===(pk.perso[p.id]||optsOf(p)[1]||o)?"selected":""}>${esc(o)}</option>`).join("")}</select></span><button data-rm="${p.id}" aria-label="Retirer ${esc(p.name)}">Retirer</button></li>`).join("")}</ul><button class="linkbtn" id="morePack">+ Ajouter d'autres articles</button></div>
+  <div><b style="color:var(--g)">Nombre de personnes par taille</b><div class="sizes">${AD.map(s=>`<label>${s}<input type="number" min="0" inputmode="numeric" id="pk-${s}" value="0"></label>`).join("")}</div></div>
+  <p id="pkSum" role="status" style="margin:0;font-weight:600;color:var(--g)"></p><p id="sErr" style="color:#A33;margin:0;min-height:1.2em" role="alert"></p>
+  <button class="btn" id="addPack" style="background:var(--g);border-color:var(--g);color:var(--cream)">Ajouter le pack au panier</button></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");pkSum();$("closeSheet").focus();
+}
+function pkSum(){
+  if(!$("pkSum"))return;
+  const n=AD.reduce((a,s)=>a+Math.max(0,parseInt($("pk-"+s)?.value)||0),0);
+  const parts=pk.items.map(i=>P.find(p=>p.id===i)).filter(p=>p.price).map(p=>{const u=unit(p,n+qtyOf(p.id));return `${p.name} : ${fcfa(u)} l'unité${u<p.price?" (prix équipe)":p.teamPrice?` — prix équipe dès ${p.teamMin}`:""}`});
+  $("pkSum").innerHTML=`${n} personne${n>1?"s":""}`+(parts.length?"<br><span style=\"font-weight:500\">"+parts.map(esc).join("<br>")+"</span>":"");
+}
+document.addEventListener("input",e=>{if(e.target.id?.startsWith("pk-"))pkSum()});
+document.addEventListener("change",e=>{if(e.target.id?.startsWith("pp-"))pk.perso[e.target.id.slice(3)]=e.target.value});
+function addPack(){
+  const q=AD.map(s=>[s,Math.max(0,parseInt($("pk-"+s).value)||0)]).filter(x=>x[1]>0);
+  if(!q.length){$("sErr").textContent="Indiquez au moins une taille.";return}
+  pk.items.forEach(id=>{const p=P.find(x=>x.id===id),perso=$("pp-"+id)?.value||"Sans personnalisation";q.forEach(([s,n])=>{const size=p.sizes.length===1?p.sizes[0]:s,k=id+"|"+size+"|"+perso,l=cart.find(x=>x.k===k);l?l.qty+=n:cart.push({k,id,size,perso,qty:n})})});
+  save();stopPack();closeAll();openCart();
+}
+let note=0;
+function stars(){$("aStars").innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-pressed="${n<=note}" aria-label="${n} sur 5">★</button>`).join("")}
+$("avisForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!note){$("aOut").textContent="Choisissez une note.";return}
+  const all=store.get("mbc_avis",[]);all.push({date:new Date().toISOString(),nom:$("aNom").value.trim(),note,msg:$("aMsg").value.trim(),statut:"À valider"});store.set("mbc_avis",all);
+  $("avisForm").reset();note=0;stars();$("aOut").textContent="Merci ! Votre avis sera publié après validation.";
+});
+const G={who:null};
+const DOMAINS=[
+ {id:"entreprise",t:"Une entreprise",d:"Polos, casquettes, chemises",r:"polos",k:"entreprise"},
+ {id:"chantier",t:"Un chantier ou une usine",d:"Tenues de travail, haute visibilité",r:"pro",k:"chantier"},
+ {id:"ecole",t:"Une école",d:"Uniformes, survêtements",r:"scolaire",k:"ecole"},
+ {id:"club",t:"Un club de sport",d:"Maillots, ensembles, blousons",r:"sport",k:"club"},
+ {id:"securite",t:"Sécurité, corps habillés",d:"Polos et tenues tactiques",r:"tactique",k:"securite"},
+ {id:"evenement",t:"Un événement, une association",d:"Polos et casquettes",r:"polos",k:"evenement"},
+ {id:"acc",t:"Casquettes et accessoires",d:"Casquettes, chapeaux et autres articles à votre logo",r:"acc",k:"entreprise"}
+];
+function guide(step){
+  const b=$("gBody");
+  if(step===1){b.innerHTML=`<div class="gdots"><span class="on"></span><span></span></div><div class="gq">Vous voulez habiller…</div><div class="gopts"><button data-gwho="moi"><span>Une seule personne</span><small>Une ou quelques pièces</small></button><button data-gwho="equipe"><span>Toute une équipe</span><small>Groupe, prix réduit dès 25</small></button></div><a class="linkbtn" href="#devis" style="justify-self:start">J'ai un besoin spécial : demander un devis</a>`;}
+  if(step===2){b.innerHTML=`<div class="gdots"><span class="on"></span><span class="on"></span></div><div class="gq">C'est pour…</div><div class="gopts">${DOMAINS.map(d=>`<button data-gdom="${d.id}"><span>${esc(d.t)}</span><small>${esc(d.d)}</small></button>`).join("")}</div><button class="linkbtn back" data-gstep="1">← Retour</button>`;}
+  b.querySelector("button,a")?.focus();
+}
+function guideResult(id){
+  const d=DOMAINS.find(x=>x.id===id),r=RAYONS.find(x=>x.id===d.r),k=PACKS.find(x=>x.id===d.k),b=$("gBody");
+  if(G.who==="moi"){closeGuide();location.hash="boutique-"+d.r;return}
+  const it=k.items.map(i=>P.find(p=>p.id===i));
+  b.innerHTML=`<div class="gq">Notre suggestion pour vous</div><div class="gres"><div class="sgi">${it.map(p=>`<img src="${p.img}" alt="">`).join("")}</div><b style="font:600 20px 'Playfair Display',serif;color:var(--g)">${esc(k.name)}</b><span style="color:#4A5A52">${esc(k.txt)} Indiquez ensuite le nombre de personnes par taille.</span><button class="btn" data-pack="${k.id}" style="background:var(--g);border-color:var(--g);color:var(--cream)">Partir de ce pack</button><a class="btn ghost" href="#boutique-${r.id}" style="color:var(--g);border-color:var(--g)">Voir le rayon ${esc(r.name)}</a></div><button class="linkbtn back" data-gstep="2">← Changer ma réponse</button>`;
+}
+function openGuide(){$("guide").classList.add("on");$("fab").setAttribute("aria-expanded","true");guide(1)}
+function closeGuide(){$("guide").classList.remove("on");$("fab").setAttribute("aria-expanded","false")}
+// Point « Atelier MBC » placé sur la photo, à la même position que dans le catalogue.
+const PIN={x:.27,y:.537};
+function placePin(){
+  const im=$("heroImg"),box=$("heroMedia"),W=box.clientWidth,H=box.clientHeight;
+  const nw=im.naturalWidth||1208,nh=im.naturalHeight||1280,k=Math.max(W/nw,H/nh),dw=nw*k,dh=nh*k;
+  $("pin").style.left=((W-dw)*.27+PIN.x*dw)+"px";$("pin").style.top=((H-dh)*.5+PIN.y*dh)+"px";
+}
+const pinRO=new ResizeObserver(placePin);pinRO.observe($("heroMedia"));$("heroImg").addEventListener("load",placePin);
+// Coutures : dégradé depuis la couleur de la section précédente, puis une ligne de points cousus.
+function seams(){
+  const list=[...document.querySelectorAll(".view:not([hidden]),footer.ft")];
+  list.forEach((el,i)=>{
+    el.classList.remove("seamed");if(!i||el.classList.contains("hero"))return;
+    const prev=getComputedStyle(list[i-1]).backgroundColor,mine=getComputedStyle(el).backgroundColor;
+    if(prev===mine)return;
+    el.style.setProperty("--prev",prev);
+    el.style.setProperty("--stitch",el.classList.contains("promo")?"#0F2A22":"#D4AD65");
+    el.classList.add("seamed");
+  });
+}
+
+// ===== Espace administrateur (maquette) =====
+const AST={tab:"dash",logged:false};
+// Identifiants de l'administration (empreintes SHA-256, pas le texte en clair).
+
+AST.logged=!!window.MBC_ISADMIN;if(!window.MBC_API){try{AST.logged=sessionStorage.getItem("mbc_demo_adm")==="1"}catch(e){}}
+const saveAdm=()=>store.set("mbc_admin",ADM);
+function ordCard(o,i,small,canDel){
+  const lines=(o.lines||[]).map(l=>`${l.qty} × [${esc(l.ref||"")}] ${esc(l.name||l.id)}${l.color?" — "+esc(l.color):""} — ${esc(l.size)} — ${esc(l.perso)}`).join("<br>");
+  return `<div class="ac${small?" sm":""}"><div class="h"><b>${esc(o.ref)}</b><small>${fdate(o.date)}${o.livDate&&o.statut==="Livrée"?" · livrée le "+fdate(o.livDate):""}</small></div><div>${esc(o.nom)} · ${esc(o.tel)} · ${esc(o.rec||"")}</div><small>${lines}</small>
+  <div class="orow"><label>Statut<select data-ost="${i}">${ORD_ST.map(s=>`<option ${s===(o.statut||"Nouvelle")?"selected":""}>${s}</option>`).join("")}</select></label>${canDel?`<button class="del" data-odel="${i}">${AST.delAsk===i?"Confirmer la suppression":"Supprimer définitivement"}</button>`:""}</div></div>`;
+}
+const ORD_ST=["Nouvelle","Confirmée","En confection","Prête","Livrée","Annulée"],DEV_ST=["Nouveau","Contacté","Catalogue envoyé","Devis envoyé","Gagné","Perdu"];
+const stockOf=()=>{const m={};store.get("mbc_stock",[]).forEach(e=>{const q=+e.qty||0;m[e.id]=e.type==="inv"?q:(m[e.id]||0)+(e.type==="in"?q:-q)});return m};
+const fdate=d=>{try{return new Date(d).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}catch(e){return d}};
+window.MBC_REFRESH=()=>{if(curView==="admin")admin()};
+function admin(){
+  const R=$("admRoot");
+  if(!AST.logged){R.innerHTML=`<form class="lgn" id="admLogin"><h2 id="admH">Espace administrateur</h2><label>Nom d'utilisateur<input id="aU" autocomplete="username" autocapitalize="none" required></label><label>Mot de passe<input id="aP" type="password" autocomplete="current-password" required></label><p id="aErr" role="alert" style="margin:0;color:#8A2B2B;min-height:1.2em"></p><button class="btn" type="submit" style="background:var(--g);border-color:var(--g);color:var(--cream)">Se connecter</button></form>`;
+    $("admLogin").onsubmit=async e=>{e.preventDefault();
+      let ok=false;
+      if(window.MBC_POST){try{const r=await MBC_POST("api/login.php",{user:$("aU").value,pass:$("aP").value});ok=r.ok}catch(_){ $("aErr").textContent="Connexion au serveur impossible.";return}}
+      else{const H=async v=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,"0")).join("");const D="b61a1c97d811bbf9ac6e2e6322b86d1ce2bce823d798f35e67da56f67a6d4837";ok=(await H($("aU").value.trim().toLowerCase()))===D&&(await H($("aP").value))===D;if(ok){try{sessionStorage.setItem("mbc_demo_adm","1")}catch(_){}}}
+      if(!ok){$("aErr").textContent="Nom d'utilisateur ou mot de passe incorrect.";$("aP").value="";$("aP").focus();return}
+      location.reload()};return}
+  const O=store.get("mbc_orders",[]),D=store.get("mbc_devis",[]),A=store.get("mbc_avis",[]),S=stockOf();
+  const nO=O.filter(o=>o.statut==="Nouvelle").length,nD=D.filter(d=>d.statut==="Nouveau").length,nA=A.filter(a=>a.statut==="À valider").length,low=P.filter(p=>S[p.id]!==undefined&&S[p.id]<=5);
+  const T=[["dash","Tableau de bord"],["cmd","Commandes",nO],["dev","Devis",nD],["prod","Produits"],["stock","Stock",low.length],["ray","Rayons"],["sv","Atelier en images"],["real","Réalisations"],["avis","Avis",nA],["cfg","Réglages"]];
+  let body="";
+  if(AST.tab==="dash")body=`<div class="kp"><div><small>Commandes nouvelles</small><b>${nO}</b></div><div><small>Devis à traiter</small><b>${nD}</b></div><div><small>Avis à valider</small><b>${nA}</b></div><div><small>Produits en alerte stock</small><b>${low.length}</b></div></div>
+   <p style="color:#6B6150;margin-top:16px">Maquette : les commandes, devis et avis affichés ici sont ceux envoyés depuis ce navigateur. Sur le vrai site, ils viendront de tous les clients.</p>`;
+  if(AST.tab==="cmd"){
+    const idx=O.map((o,i)=>[o,i]),act=idx.filter(([o])=>!["Livrée","Annulée"].includes(o.statut||"Nouvelle")).reverse(),liv=idx.filter(([o])=>o.statut==="Livrée"),ann=idx.filter(([o])=>o.statut==="Annulée").reverse();
+    const det=(key,label,n,inner,lvl)=>`<details class="arc l${lvl}" data-dk="${key}" ${AST.open&&AST.open[key]?"open":""}><summary><span>${label}</span><b class="cnt">${n}</b></summary><div class="arcb">${inner}</div></details>`;
+    // Livrées : année > mois > semaine
+    const Y={};liv.forEach(([o,i])=>{const d=new Date(o.livDate||o.date),y=d.getFullYear(),m=d.getMonth(),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const wk=mon.toISOString().slice(0,10);((((Y[y]=Y[y]||{})[m]=Y[y][m]||{})[wk]=Y[y][m][wk]||[])).push([o,i])});
+    const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+    const wkLabel=w=>{const a=new Date(w),z=new Date(a);z.setDate(a.getDate()+6);const C=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];return `Semaine du ${a.getDate()} ${C[a.getMonth()]} au ${z.getDate()} ${C[z.getMonth()]}`};
+    const arch=Object.keys(Y).sort((a,b)=>b-a).map(y=>{const ms=Y[y],ny=Object.values(ms).reduce((t,w)=>t+Object.values(w).reduce((u,l)=>u+l.length,0),0);
+      return det("y"+y,`Année ${y}`,ny,Object.keys(ms).sort((a,b)=>b-a).map(m=>{const ws=ms[m],nm=Object.values(ws).reduce((u,l)=>u+l.length,0);
+        return det(`m${y}-${m}`,MOIS[m][0].toUpperCase()+MOIS[m].slice(1)+" "+y,nm,Object.keys(ws).sort().reverse().map(w=>det("w"+w+"-"+m,wkLabel(w),ws[w].length,ws[w].map(([o,i])=>ordCard(o,i,true)).join(""),3)).join(""),2)}).join(""),1)}).join("");
+    body=`<div class="cmdbar"><span><b>${act.length}</b> en cours</span><span><b>${liv.length}</b> livrée${liv.length>1?"s":""}</span><span><b>${ann.length}</b> annulée${ann.length>1?"s":""}</span></div>
+    <h3 class="cmdh">Commandes en cours <b class="cnt">${act.length}</b></h3>${act.length?act.map(([o,i])=>ordCard(o,i)).join(""):`<div class="empty2">${O.length?"Aucune commande en cours.":"Aucune commande pour l'instant. Passez une commande depuis la boutique pour la voir arriver ici."}</div>`}
+    <h3 class="cmdh">Livrées — archives <b class="cnt">${liv.length}</b></h3><p class="hint">Rangées par année, mois puis semaine. Touchez une ligne pour la déplier.</p>${arch||`<div class="empty2">Les commandes passées au statut « Livrée » seront archivées ici.</div>`}
+    <h3 class="cmdh">Annulées <b class="cnt">${ann.length}</b></h3>${ann.length?det("ann","Voir les commandes annulées",ann.length,ann.map(([o,i])=>ordCard(o,i,false,true)).join(""),1):`<div class="empty2">Aucune commande annulée.</div>`}`;
+  }
+  if(AST.tab==="dev")body=D.length?D.slice().reverse().map((d,ri)=>{const i=D.length-1-ri;return `<div class="ac"><div class="h"><b>${esc(d.ref)}</b><small>${fdate(d.date)}</small></div><div>${esc(d.nom)} · ${esc(d.tel)}</div><small>${esc(d.type)} · quantité ${esc(d.qte||"à préciser")} · ${esc(d.perso)} · délai ${esc(d.delai||"à préciser")}<br>${esc(d.msg||"")}</small><div class="h"><label>Statut<select data-dst="${i}">${DEV_ST.map(s=>`<option ${s===d.statut?"selected":""}>${s}</option>`).join("")}</select></label><a class="btn ghost" style="color:var(--g);border-color:var(--g)" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(String(d.tel).replace(/\D/g,"").replace(/^(7\d{8})$/,"221$1"))}?text=${encodeURIComponent("Bonjour, MBC vous remercie pour votre demande "+d.ref+". Voici notre catalogue :")}">Répondre sur WhatsApp</a>${delBtn("dev:"+i)}</div></div>`}).join(""):`<div class="empty2">Aucune demande de devis pour l'instant.</div>`;
+  if(AST.tab==="prod"){const q=(AST.q||"").toLowerCase();body=`<div class="h" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><input id="admQ" placeholder="Rechercher un nom ou une référence" value="${esc(AST.q||"")}" style="flex:1;min-width:200px"><button class="btn" id="admAdd" style="background:var(--g);border-color:var(--g);color:var(--cream)">+ Ajouter un produit</button></div>`+
+    P.filter(p=>!q||(p.name+p.ref).toLowerCase().includes(q)).map(p=>`<div class="ac prow"><img src="${p.img}" alt=""><div><b style="color:var(--g)">${esc(p.name)}</b><br><small>${esc(p.ref)} · ${esc(RAYONS.find(r=>r.id===p.r)?.name||p.r)} · ${p.price?fcfa(p.price):"prix à fixer"}${p.teamPrice?` · équipe ${fcfa(p.teamPrice)} dès ${p.teamMin}`:""}</small><br>${p.hidden?'<span class="tag off">Masqué</span>':'<span class="tag">Visible</span>'} ${S[p.id]!==undefined?`<span class="tag ${S[p.id]<=5?"warn":""}">Stock ${S[p.id]}</span>`:""}</div><div class="acts2"><button class="btn ghost" data-edit="${p.id}" style="color:var(--g);border-color:var(--g);min-height:44px">Modifier</button>${delBtn("prod:"+p.id)}</div></div>`).join("")}
+  if(AST.tab==="stock"){const J=store.get("mbc_stock",[]),today=new Date();const td=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+    body=`<form class="ac af" id="stForm"><b class="full" style="color:var(--g);font-size:18px">Saisie du jour</b><label>Date<input type="date" id="stD" value="${td}"></label><label>Produit<select id="stP">${P.map(p=>`<option value="${p.id}">${esc(p.ref)} — ${esc(p.name)}</option>`).join("")}</select></label><label>Mouvement<select id="stT"><option value="in">Entrée (production, réception)</option><option value="out">Sortie (vente atelier, casse)</option><option value="inv">Inventaire (quantité comptée)</option></select></label><label>Quantité<input id="stQ" type="number" min="0" inputmode="numeric" required></label><label class="full">Motif<input id="stM" placeholder="Ex. production du jour, vente à l'atelier"></label><button class="btn full" type="submit" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Enregistrer le mouvement</button></form>
+    <div class="scroll"><table class="stbl"><thead><tr><th>Référence</th><th>Produit</th><th>Stock</th></tr></thead><tbody>${P.filter(p=>S[p.id]!==undefined).map(p=>`<tr><td>${esc(p.ref)}</td><td>${esc(p.name)}</td><td>${S[p.id]} ${S[p.id]<=0?'<span class="tag off">Épuisé</span>':S[p.id]<=5?'<span class="tag warn">Faible</span>':""}</td></tr>`).join("")||`<tr><td colspan="3">Aucun stock saisi. Commencez par un inventaire.</td></tr>`}</tbody></table></div>
+    <h3 style="color:var(--g);margin-top:22px;font-size:22px">Journal</h3>${J.map((e,j)=>[e,j]).slice(-15).reverse().map(([e,j])=>{const p=P.find(x=>x.id===e.id);return `<div class="ac"><div class="h"><b>${esc(p?.ref||e.id)} · ${e.type==="in"?"+":e.type==="out"?"−":"="}${esc(e.qty)}</b><small>${esc(e.date)}</small></div><small>${esc(p?.name||"")} · ${esc(e.motif||"")}</small><div>${delBtn("stk:"+j,"Supprimer ce mouvement")}</div></div>`}).join("")||'<div class="empty2">Aucun mouvement enregistré.</div>'}`}
+
+  if(AST.tab==="sv"){const A=ADM.sv||{};body=`<p class="hint">Les étapes du savoir-faire affichées sur l'accueil. Touchez « Gérer » pour ajouter des photos ou une vidéo, renommer ou masquer une étape.</p><button class="btn" id="svAdd" style="background:var(--g);border-color:var(--g);color:var(--cream);margin:10px 0">+ Ajouter une étape</button>`+
+    [...SV_BASE,...(A.added||[])].filter(x=>!((A.ov||{})[x.id]||{}).deleted).map(x=>{const o=(A.ov||{})[x.id]||{},n=(o.photos||[]).length+(o.video?1:0)+x.m.filter((_,k)=>!(o.del||[]).includes(k)).length;return `<div class="ac prow"><div style="width:56px;height:56px;border-radius:10px;background:var(--g);display:grid;place-items:center;color:var(--gold);font-weight:700">${n}</div><div><b style="color:var(--g)">${esc(o.t||x.t)}</b><br><small>${n?n+" média"+(n>1?"s":""):"Aucune image"}${o.hidden?" · masquée":""}</small></div><div class="acts2"><button class="btn ghost" data-svedit="${x.id}" style="color:var(--g);border-color:var(--g);min-height:44px">Gérer</button>${delBtn("sv:"+x.id)}</div></div>`}).join("")}
+  if(AST.tab==="real"){const r=ADM.real||{mode:"photos",photos:[],video:""};
+    body=`<div class="ac"><b style="color:var(--g);font-size:18px">Fond de la page « Ils portent nos tenues »</b>
+    <div class="ck"><label><input type="radio" name="rbm" value="photos" ${r.mode!=="video"?"checked":""}> Photos qui défilent (5 secondes)</label><label><input type="radio" name="rbm" value="video" ${r.mode==="video"?"checked":""}> Vidéo en boucle</label></div>
+    <div><b>Photos</b> <small>(${(r.photos||[]).length||"photos par défaut"})</small><div class="ck" style="margin-top:6px">${(r.photos||[]).map((u,i)=>`<span style="position:relative"><img src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><button class="linkbtn" data-rbdel="${i}" style="display:block;min-height:32px;color:#8A2B2B">Retirer</button></span>`).join("")}</div><label style="margin-top:8px">Ajouter des photos<input type="file" id="rbFile" accept="image/*" multiple></label></div>
+    <label>Lien de la vidéo (MP4)<input id="rbVid" value="${esc(r.video||"")}" placeholder="https://…/video.mp4"></label>
+    <button class="btn" id="rbSave" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Enregistrer le fond</button></div>
+    <h3 style="color:var(--g);margin-top:22px;font-size:22px">Sociétés et leurs réalisations</h3>`+CLIENTS.map((c,i)=>{if((ADM.clientsDel||[]).includes(i))return "";const x=clientOf(i);return `<div class="ac prow"><img src="${x.logo?B(x.logo):""}" alt="" style="object-fit:contain;background:#fff"><div><b style="color:var(--g)">${esc(x.n)}</b><br><small>${x.photos.length} photo(s)${x.video?" · 1 vidéo":""}</small></div><div class="acts2"><button class="btn ghost" data-cedit="${i}" style="color:var(--g);border-color:var(--g);min-height:44px">Gérer</button>${delBtn("cli:"+i)}</div></div>`}).join("")}
+  if(AST.tab==="ray")body=`<div class="h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><p class="hint" style="flex:1;min-width:200px">Renommez, masquez, réordonnez vos rayons ou créez-en un nouveau. L'ordre ici est celui de la boutique et de l'accueil.</p><button class="btn" id="rayAdd" style="background:var(--g);border-color:var(--g);color:var(--cream)">+ Ajouter un rayon</button></div>`+
+    RAYONS.map((r,i)=>{const n=r.id==="packs"?PACKS.length:P.filter(p=>p.r===r.id).length;return `<div class="ac rrow"><div class="ord"><button data-rup="${i}" aria-label="Monter ${esc(r.name)}" ${i?"":"disabled"}>▲</button><button data-rdn="${i}" aria-label="Descendre ${esc(r.name)}" ${i<RAYONS.length-1?"":"disabled"}>▼</button></div><div><b style="color:var(--g)">${esc(r.name)}</b><br><small>${n} ${r.id==="packs"?"pack":"produit"}${n>1?"s":""}${r.id!=="packs"?" · "+esc(((ADM.rayons||{}).ov||{})[r.id]?.tech?.join(", ")||(TECH[r.id]||[]).join(", ")||"techniques à définir"):""}</small><br>${r.hidden?'<span class="tag off">Masqué</span>':'<span class="tag">Visible</span>'}${r.added?' <span class="tag warn">Ajouté</span>':""}</div><button class="btn ghost" data-redit="${r.id}" style="color:var(--g);border-color:var(--g);min-height:44px">Modifier</button></div>`}).join("");
+  if(AST.tab==="avis")body=A.length?A.slice().reverse().map((a,ri)=>{const i=A.length-1-ri;return `<div class="ac"><div class="h"><b>${esc(a.nom)} · ${"★".repeat(a.note)}</b><span class="tag ${a.statut==="Publié"?"":a.statut==="Refusé"?"off":"warn"}">${esc(a.statut)}</span></div><div>${esc(a.msg)}</div><div class="acts"><button class="btn" data-avok="${i}" style="background:var(--g);border-color:var(--g);color:var(--cream);min-height:44px">Publier</button><button class="btn ghost" data-avno="${i}" style="color:#8A2B2B;border-color:#8A2B2B;min-height:44px">Refuser</button>${delBtn("avis:"+i)}</div></div>`}).join(""):`<div class="empty2">Aucun avis reçu pour l'instant.</div>`;
+  if(AST.tab==="cfg")body=`<form class="ac af" id="cfgForm"><label>WhatsApp des commandes<input id="cWc" inputmode="tel" placeholder="ex. 221775142313" value="${esc(CONFIG.whatsappCommandes||"")}"></label><label>WhatsApp des devis<input id="cWd" inputmode="tel" placeholder="ex. 221775461485" value="${esc(CONFIG.whatsappDevis||"")}"></label><label class="full">Vidéo de présentation de l'atelier (lien MP4)<input id="cAv" value="${esc(CONFIG.atelierVideo||"")}" placeholder="Visite de l'atelier, environ 2 min"></label><label class="full">Vidéo de fond de l'accueil (lien MP4, courte et sans son)<input id="cVid" value="${esc(CONFIG.heroVideo||"")}"></label><div class="ck full"><label><input type="checkbox" id="cTis" ${CONFIG.tissusVisible?"checked":""}> Afficher le rayon Tissus</label></div><button class="btn full" type="submit" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Enregistrer les réglages</button><p class="full" id="cfgOut" role="status" style="margin:0;color:var(--g)"></p></form>`;
+  const cur=T.find(x=>x[0]===AST.tab);
+  const IC={dash:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 8h6V4h-6z"/>',cmd:'<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',dev:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',prod:'<path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-2.5 3-4 3s-3-1-4-3z"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/>',ray:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',sv:'<path d="M4 7h11v10H4z"/><path d="M15 10l5-3v10l-5-3"/>',real:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',avis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',cfg:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+  const menu=T.map(([k,l,n])=>`<button data-atab="${k}" aria-current="${AST.tab===k?"page":"false"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${IC[k]||""}</svg><span>${l}</span>${n?`<b>${n}</b>`:""}</button>`).join("");
+  R.innerHTML=`<div class="atop"><button class="hamb" id="admMenuBtn" aria-expanded="${AST.menu?"true":"false"}" aria-controls="admMenu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><div><small>Espace administrateur</small><h2 id="admH">${cur[1]}</h2></div><button class="linkbtn" id="admOut">Se déconnecter</button></div>
+  <div class="alay"><nav class="amenu ${AST.menu?"open":""}" id="admMenu" aria-label="Sections de l'administration">${menu}</nav><div class="abody">${body}</div></div>`;
+  if($("rbFile"))$("rbFile").onchange=async e=>{ADM.real=ADM.real||{mode:"photos",photos:[],video:""};ADM.real.photos=ADM.real.photos||[];for(const f of e.target.files)ADM.real.photos.push(await shrink(f));try{saveAdm()}catch(_){alert}admin();realBg()};
+  if($("rbSave"))$("rbSave").onclick=()=>{ADM.real=ADM.real||{photos:[]};ADM.real.mode=document.querySelector("[name=rbm]:checked").value;ADM.real.video=$("rbVid").value.trim();saveAdm();realBg();$("rbSave").textContent="Enregistré ✓"};
+  if($("admQ"))$("admQ").oninput=e=>{AST.q=e.target.value;const pos=e.target.selectionStart;admin();$("admQ").focus();$("admQ").setSelectionRange(pos,pos)};
+  if($("stForm"))$("stForm").onsubmit=e=>{e.preventDefault();const J=store.get("mbc_stock",[]);J.push({date:$("stD").value,id:$("stP").value,type:$("stT").value,qty:+$("stQ").value||0,motif:$("stM").value.trim()});store.set("mbc_stock",J);admin()};
+  if($("cfgForm"))$("cfgForm").onsubmit=e=>{e.preventDefault();ADM.cfg={whatsappCommandes:$("cWc").value.replace(/\D/g,""),whatsappDevis:$("cWd").value.replace(/\D/g,""),heroVideo:$("cVid").value.trim(),atelierVideo:$("cAv").value.trim(),tissusVisible:$("cTis").checked};saveAdm();Object.assign(CONFIG,ADM.cfg);{const C=rayCfg();C.ov.tissus={...(C.ov.tissus||{}),hidden:!CONFIG.tissusVisible}}applyRayons();saveAdm();aisles();chips();atelierVideo();$("cfgOut").textContent="Réglages enregistrés."};
+}
+// Bouton « Supprimer » en deux appuis (le second confirme).
+const delBtn=(key,label="Supprimer")=>`<button type="button" class="del" data-delk="${key}">${AST.ask===key?"Confirmer la suppression":label}</button>`;
+function doDelete(key){const [kind,a,b]=key.split(":");
+  if(kind==="prod"){if((ADM.added||[]).some(p=>p.id===a))ADM.added=ADM.added.filter(p=>p.id!==a);else ADM.removed=[...new Set([...(ADM.removed||[]),a])];delete (ADM.prod||{})[a];const k=P.findIndex(p=>p.id===a);if(k>=0)P.splice(k,1);PACKS.forEach(x=>x.items=x.items.filter(i=>i!==a));cart=cart.filter(l=>l.id!==a);save();saveAdm();closeAll();aisles();grid();chips()}
+  if(kind==="dev"){const D=store.get("mbc_devis",[]);D.splice(+a,1);store.set("mbc_devis",D)}
+  if(kind==="avis"){const A=store.get("mbc_avis",[]);A.splice(+a,1);store.set("mbc_avis",A);avisPublic()}
+  if(kind==="stk"){const J=store.get("mbc_stock",[]);J.splice(+a,1);store.set("mbc_stock",J)}
+  if(kind==="cli"){ADM.clientsDel=[...new Set([...(ADM.clientsDel||[]),+a])];saveAdm();closeAll();dam();logos()}
+  if(kind==="sv"){const A=svCfg();if(A.added.some(x=>x.id===a))A.added=A.added.filter(x=>x.id!==a);else A.ov[a]={...(A.ov[a]||{}),deleted:true};saveAdm();closeAll();svGrid()}
+  AST.ask=null;admin()}
+function shrink(f,max=900){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c.toDataURL("image/jpeg",.8))};im.src=URL.createObjectURL(f)})}
+function rayCfg(){ADM.rayons=ADM.rayons||{};ADM.rayons.ov=ADM.rayons.ov||{};ADM.rayons.added=ADM.rayons.added||[];return ADM.rayons}
+function rayRefresh(){applyRayons();saveAdm();aisles();grid();chips();admin()}
+function editRayon(id){
+  const isNew=!id,r=isNew?{id:"",name:"",desc:""}:RAYONS.find(x=>x.id===id),n=isNew?0:P.filter(p=>p.r===id).length;
+  const tech=((rayCfg().ov[id]||{}).tech)||TECH[id]||[];
+  $("sheetBox").innerHTML=`<form class="in af" id="rayForm" style="grid-column:1/-1"><h3 id="pTitle">${isNew?"Nouveau rayon":"Modifier le rayon"}</h3>
+  <label class="full">Nom du rayon<input id="rfName" value="${esc(r.name)}" required maxlength="40"></label>
+  <label class="full">Description affichée en haut du rayon<textarea id="rfDesc">${esc(r.desc||"")}</textarea></label>
+  ${id==="packs"?"":`<div class="full"><b>Techniques proposées par défaut</b><br><small>S'appliquent aux produits de ce rayon qui n'ont pas leurs propres techniques.</small><div class="ck">${TECH_ALL.map(t=>`<label><input type="checkbox" name="rft" value="${t}" ${tech.includes(t)?"checked":""}> ${t}</label>`).join("")}</div></div>`}
+  <div class="ck full"><label><input type="checkbox" id="rfHide" ${r.hidden?"checked":""}> Masquer ce rayon dans la boutique</label></div>
+  <button class="btn" style="background:var(--g);border-color:var(--g);color:var(--cream)">${isNew?"Créer le rayon":"Enregistrer"}</button>
+  ${r.added?(n?`<p class="hint full">Pour supprimer ce rayon, déplacez d'abord ses ${n} produit${n>1?"s":""} vers un autre rayon (Produits › Modifier).</p>`:`<button type="button" class="del" data-rdel="${id}">${AST.rdelAsk===id?"Confirmer la suppression":"Supprimer ce rayon"}</button>`):""}
+  </form><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");
+  $("rayForm").onsubmit=e=>{e.preventDefault();const C=rayCfg(),name=$("rfName").value.trim(),desc=$("rfDesc").value.trim(),hidden=$("rfHide").checked,t=[...document.querySelectorAll("[name=rft]:checked")].map(x=>x.value);
+    if(!name)return;
+    if(isNew){let nid="r-"+name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");while(RAYONS.some(x=>x.id===nid))nid+="-2";C.added.push({id:nid,name,desc,hidden});if(t.length)C.ov[nid]={tech:t}}
+    else{C.ov[id]={...(C.ov[id]||{}),name,desc,hidden,...(id==="packs"?{}:{tech:t})};if(id==="tissus"){CONFIG.tissusVisible=!hidden;ADM.cfg={...(ADM.cfg||{}),tissusVisible:!hidden}}}
+    closeAll();rayRefresh()};
+}
+function svCfg(){ADM.sv=ADM.sv||{};ADM.sv.ov=ADM.sv.ov||{};ADM.sv.added=ADM.sv.added||[];return ADM.sv}
+function editSv(id){const A=svCfg(),base=[...SV_BASE,...A.added].find(x=>x.id===id),o=A.ov[id]=A.ov[id]||{};
+  const orig=base.m.map((m,k)=>(o.del||[]).includes(k)?"":`<span><img src="${esc(m.p||m.i)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;min-height:0!important">${m.v?"<small style='display:block'>vidéo</small>":""}<button type="button" class="linkbtn" data-svodel="${id}:${k}" style="display:block;min-height:32px;color:#8A2B2B">Retirer</button></span>`).join("");
+  const added=(o.photos||[]).map((p,k)=>`<span><img src="${esc(p.u)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;min-height:0!important"><button type="button" class="linkbtn" data-svpdel="${id}:${k}" style="display:block;min-height:32px;color:#8A2B2B">Retirer</button></span>`).join("");
+  $("sheetBox").innerHTML=`<form class="in af" id="svForm" style="grid-column:1/-1"><h3 id="pTitle">${esc(o.t||base.t)}</h3>
+  <label class="full">Nom de l'étape<input id="svT" value="${esc(o.t||base.t)}" required></label>
+  <label class="full">Texte court<textarea id="svD">${esc(o.d??base.d??"")}</textarea></label>
+  <div class="full"><b>Images</b><div class="ck">${added+orig||"<small>Aucune image pour l'instant.</small>"}</div><label style="margin-top:8px">Ajouter des photos<input type="file" id="svFile" accept="image/*" multiple></label></div>
+  <label class="full">Lien d'une vidéo (MP4)<input id="svV" value="${esc(o.video||"")}" placeholder="https://…/video.mp4"></label>
+  <label class="full">Légende de la vidéo<input id="svVc" value="${esc(o.vcap||"")}"></label>
+  <div class="ck full"><label><input type="checkbox" id="svH" ${o.hidden?"checked":""}> Masquer cette étape sur le site</label></div>
+  <button class="btn" style="background:var(--g);border-color:var(--g);color:var(--cream)">Enregistrer</button></form><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");
+  $("svFile").onchange=async e=>{o.photos=o.photos||[];for(const f of e.target.files)o.photos.unshift({u:await shrink(f)});try{saveAdm()}catch(_){}editSv(id);svGrid()};
+  $("svForm").onsubmit=e=>{e.preventDefault();o.t=$("svT").value.trim();o.d=$("svD").value.trim();o.video=$("svV").value.trim();o.vcap=$("svVc").value.trim();o.hidden=$("svH").checked;saveAdm();closeAll();svGrid();admin()};
+}
+function editClient(i){
+  const x=clientOf(i),a=(ADM.clients||{})[i]||{};
+  $("sheetBox").innerHTML=`<div class="in" style="grid-column:1/-1"><h3 id="pTitle">${esc(x.n)}</h3><p style="margin:0;color:#6B6150">Ajoutez les photos ou la vidéo de ce que MBC a réalisé pour cette société. Elles s'affichent quand un visiteur touche son logo.</p>
+  <div class="ck">${(a.photos||[]).map((u,j)=>`<span><img src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;min-height:0!important"><button class="linkbtn" data-cpdel="${i}:${j}" style="display:block;min-height:32px;color:#8A2B2B">Retirer</button></span>`).join("")||"<small>Aucune photo ajoutée.</small>"}</div>
+  <label>Ajouter des photos<input type="file" id="cpFile" accept="image/*" multiple></label>
+  <label>Lien d'une vidéo (MP4)<input id="cpVid" value="${esc(a.video||"")}"></label>
+  <label>Description<textarea id="cpDesc">${esc(a.desc||x.desc||"")}</textarea></label>
+  <button class="btn" id="cpSave" data-ci="${i}" style="background:var(--g);border-color:var(--g);color:var(--cream)">Enregistrer</button></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");
+  $("cpFile").onchange=async e=>{ADM.clients=ADM.clients||{};const c=ADM.clients[i]=ADM.clients[i]||{};c.photos=c.photos||[];for(const f of e.target.files)c.photos.push(await shrink(f));try{saveAdm()}catch(_){}editClient(i);dam()};
+}
+function colRow(c,i){return `<div class="crow" data-ci="${i}"><input type="color" name="ccHex" value="${esc(c.hex||"#cccccc")}" aria-label="Teinte"><input name="ccN" value="${esc(c.n||"")}" placeholder="Nom de la couleur" aria-label="Nom de la couleur"><input name="ccSt" type="number" min="0" value="${c.st??""}" placeholder="Stock" aria-label="Quantité en stock"><button type="button" class="linkbtn" data-ccdel style="color:#8A2B2B;min-height:40px">Retirer</button></div>`}
+function editProd(id){
+  const p=P.find(x=>x.id===id)||{id:"n"+Date.now(),r:"pro",name:"",desc:"",ref:"",img:"",sizes:AD,perso:[],price:null,teamPrice:null,teamMin:25,isNew:true};
+  AST.edit={...p};
+  const SZ=["Enfant","XS","S","M","L","XL","2XL","Taille unique"];
+  $("sheetBox").innerHTML=`<div class="in" style="grid-column:1/-1"><h3 id="pTitle">${p.isNew?"Ajouter un produit":"Modifier le produit"}</h3><form class="af" id="pForm">
+  <div class="full" style="display:flex;gap:14px;align-items:center"><img id="pfImg" src="${p.img||""}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;background:#EFE6D4;min-height:0!important"><label style="flex:1">Photo du produit<input type="file" id="pfFile" accept="image/*"></label></div>
+  <label>Référence (donnée par le gestionnaire)<input id="pfRef" value="${esc(p.ref)}" required></label><label>Rayon<select id="pfR">${RAYONS.filter(r=>r.id!=="packs").map(r=>`<option value="${r.id}" ${r.id===p.r?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
+  <label class="full">Nom<input id="pfN" value="${esc(p.name)}" required></label><label class="full">Description<textarea id="pfDs">${esc(p.desc||"")}</textarea></label>
+  <label>Prix à l'unité (FCFA)<input id="pfP" type="number" min="0" value="${p.price||""}"></label><label>Prix équipe (FCFA)<input id="pfTP" type="number" min="0" value="${p.teamPrice||""}"></label><label>Prix équipe dès (pièces)<input id="pfTM" type="number" min="1" value="${p.teamMin||25}"></label>
+  <div class="full"><b style="color:var(--g)">Tailles</b><div class="ck">${SZ.map(z=>`<label><input type="checkbox" name="pfSz" value="${z}" ${(p.sizes||[]).includes(z)?"checked":""}> ${z}</label>`).join("")}</div></div>
+  <div class="full"><b style="color:var(--g)">Techniques possibles</b><div class="ck">${["Broderie","Sublimation","DTF","Sérigraphie"].map(z=>`<label><input type="checkbox" name="pfTe" value="${z}" ${(p.perso||[]).includes(z)?"checked":""}> ${z}</label>`).join("")}</div></div>
+  <div class="full"><b style="color:var(--g)">Couleurs et stock par couleur</b><br><small>Laissez la quantité vide si vous ne suivez pas le stock de cette couleur. À 0, la couleur s'affiche « Épuisé » chez le client.</small>
+   <div id="pfCols">${(p.colors||[]).map((c,i)=>colRow(c,i)).join("")}</div>
+   <button type="button" class="linkbtn" id="pfColAdd" style="min-height:40px">+ Ajouter une couleur</button>
+   <div class="ck"><label><input type="checkbox" id="pfOth" ${p.otherColor?"checked":""}> Proposer « Autre » (le client écrit sa couleur)</label></div></div>
+  <div class="ck full"><label><input type="checkbox" id="pfH" ${p.hidden?"checked":""}> Masquer ce produit de la boutique</label></div>
+  <button class="btn" type="submit" style="background:var(--g);border-color:var(--g);color:var(--cream)">Enregistrer</button>${p.isNew?"":`<div class="full">${delBtn("prod:"+p.id,"Supprimer ce produit")}</div>`}</form></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");
+  $("pfFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);AST.edit.img=c.toDataURL("image/jpeg",.82);$("pfImg").src=AST.edit.img;URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+  $("pfColAdd").onclick=()=>{const d=document.createElement("div");d.innerHTML=colRow({},Date.now());$("pfCols").append(d.firstChild)};
+  $("pfCols").onclick=e=>{if(e.target.matches("[data-ccdel]"))e.target.closest(".crow").remove()};
+  $("pForm").onsubmit=e=>{e.preventDefault();const num=v=>v===""?null:+v;
+    const d={ref:$("pfRef").value.trim(),r:$("pfR").value,name:$("pfN").value.trim(),desc:$("pfDs").value.trim(),price:num($("pfP").value),teamPrice:num($("pfTP").value),teamMin:num($("pfTM").value)||25,sizes:[...document.querySelectorAll("[name=pfSz]:checked")].map(x=>x.value),perso:[...document.querySelectorAll("[name=pfTe]:checked")].map(x=>x.value),hidden:$("pfH").checked,sample:false,otherColor:$("pfOth").checked,
+      colors:[...document.querySelectorAll("#pfCols .crow")].map(r=>{const n=r.querySelector("[name=ccN]").value.trim(),old=(p.colors||[]).find(c=>c.n===n)||{};return n?{...old,n,hex:r.querySelector("[name=ccHex]").value,st:num(r.querySelector("[name=ccSt]").value)}:null}).filter(Boolean)};
+    if(AST.edit.img!==p.img)d.img=AST.edit.img;
+    if(!d.sizes.length)d.sizes=["Taille unique"];
+    if(p.isNew){const np={...AST.edit,...d,id:AST.edit.id};delete np.isNew;ADM.added.push(np);P.push(np)}
+    else{ADM.prod[id]={...(ADM.prod[id]||{}),...d};Object.assign(p,d)}
+    try{saveAdm()}catch(_){}closeAll();grid();admin()};
+}
+function avisPublic(){
+  const A=store.get("mbc_avis",[]).filter(a=>a.statut==="Publié");if(!A.length)return;
+  $("avisList").innerHTML=A.slice(-6).reverse().map(a=>`<div class="empty" style="border-style:solid;margin-top:12px"><b style="color:var(--g)">${esc(a.nom)}</b> <span style="color:var(--gold)">${"★".repeat(a.note)}</span><br>${esc(a.msg)}</div>`).join("");
+}
+document.addEventListener("click",e=>{if(AST.menu&&$("admMenu")&&!e.target.closest("#admMenu,#admMenuBtn")){AST.menu=false;$("admMenu").classList.remove("open");$("admMenuBtn").setAttribute("aria-expanded","false")}},true);
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.dk){AST.open=AST.open||{};AST.open[d.dataset.dk]=d.open}},true);
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.ost){const O=store.get("mbc_orders",[]),o=O[+t.dataset.ost];o.statut=t.value;if(t.value==="Livrée")o.livDate=o.livDate||new Date().toISOString();else delete o.livDate;store.set("mbc_orders",O);admin()}
+  if(t.dataset.dst){const D=store.get("mbc_devis",[]);D[+t.dataset.dst].statut=t.value;store.set("mbc_devis",D);admin()}});
+
+// Fond « Ils portent nos tenues » : photos qui défilent toutes les 5 s, ou vidéo en boucle (réglable par l'admin).
+const REALBG_DEF=["da1312a648149e71ccb9eb00ccfa20b8","5f3afc7868acfbfab18e6206a22ec049","f045732ca6ea1ff5c170319d08c13005","d43118f8dffe0adb2c5634533aef5ab9"].map(B);
+let rbTimer=null;
+function realBg(){
+  const cfg=ADM.real||{},box=$("realBg");clearInterval(rbTimer);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(cfg.mode==="video"&&cfg.video&&!reduce){box.innerHTML=`<video class="on" muted loop autoplay playsinline src="${esc(cfg.video)}"></video>`;return}
+  const ph=(cfg.photos&&cfg.photos.length?cfg.photos:REALBG_DEF);
+  box.innerHTML=ph.map((u,i)=>`<img src="${esc(u)}" alt="" class="${i?"":"on"}">`).join("");
+  if(reduce||ph.length<2)return;let k=0;
+  rbTimer=setInterval(()=>{if(curView!=="realisations")return;const im=box.querySelectorAll("img");im[k].classList.remove("on");k=(k+1)%im.length;im[k].classList.add("on")},5000);
+}
+const clientOf=i=>{const [n,logo,ph=[],desc=""]=CLIENTS[i],a=(ADM.clients||{})[i]||{};return {n,logo,photos:[...(a.photos||[]),...ph.map(B)],video:a.video||"",desc:a.desc||desc}};
+function dam(){
+  $("dam").innerHTML=CLIENTS.map((c,i)=>{if((ADM.clientsDel||[]).includes(i))return "";const x=clientOf(i),nb=x.photos.length+(x.video?1:0);return `<button data-client="${i}" aria-label="${esc(x.n)} : voir nos réalisations"><div class="c">${x.logo?`<img src="${B(x.logo)}" alt="">`:`<i>${esc(x.n)}</i>`}</div><span>${esc(x.n)}</span><small>${nb?nb+" réalisation"+(nb>1?"s":""):"À venir"}</small></button>`}).join("");
+}
+
+// « L'atelier en images » : les étapes du savoir-faire, avec photos et vidéos (gérées par l'admin).
+const SV_BASE=[
+ {id:"stockage",t:"Stockage des matières premières",d:"",m:[{v:"media/sf-stockage.mp4",p:"media/sf-stockage.jpg",c:"Les rouleaux de tissu préparés avant la production."}]},
+ {id:"decoupe",t:"Découpe",d:"",m:[{v:"media/sf-decoupe.mp4",p:"media/sf-decoupe.jpg",c:"Traçage des patrons et découpe des pièces."}]},
+ {id:"sublimation",t:"Sublimation",d:"Maillots et tenues de sport imprimés aux couleurs du club.",m:[{v:"media/sf-sublimation.mp4",p:"media/sf-sublimation.jpg",c:"Tissu sublimé : impression puis découpe."},{v:"media/sublimation-1.mp4",p:"media/sublimation-1.jpg",c:"Maillots sublimés, de l'impression à la préparation des pièces."},{i:"media/sublimation-maillot.jpg",c:"Panneau de maillot sublimé, avant assemblage."},{i:"media/sublimation-polo.jpg",c:"T-shirt sublimé sur toute sa surface."},{i:"media/sublimation-concert.jpg",c:"Pièce sublimée pour un événement."}]},
+ {id:"dtf",t:"Impression DTF",d:"Impression nette sur coton et polyester, idéale pour les petites séries.",m:[{v:"media/sf-dtf.mp4",p:"media/sf-dtf.jpg",c:"De la création sur ordinateur à l'impression DTF."},{i:"media/dtf-machine.jpg",c:"Imprimante DTF de l'atelier."},{i:"media/dtf-ageroute.jpg",c:"Gilet avec marquage imprimé en DTF."},{i:"media/dtf-fsf.jpg",c:"Polo avec écussons imprimés en DTF."}]},
+ {id:"broderie",t:"Broderie",d:"Logos, écussons, grades et noms brodés sur polos, casquettes et vestes.",m:[{v:"media/sf-broderie.mp4",p:"media/sf-broderie.jpg",c:"Brodeuses multi-têtes de l'atelier en action."},{i:"media/broderie-machines.jpg",c:"Machines à broder de l'atelier."},{i:"media/broderie-ter.jpg",c:"Casquette et polo brodés."},{i:"media/broderie-bia.jpg",c:"Polo brodé."}]},
+ {id:"couture",t:"Couture",d:"Confection en série ou à l'unité, des tailles enfants aux adultes.",m:[{v:"media/sf-couture.mp4",p:"media/sf-couture.jpg",c:"L'atelier de couture au travail."},{v:"media/couture-maillot.mp4",p:"media/couture-maillot.jpg",c:"Un maillot de A à Z : traçage, découpe, couture, repassage et contrôle qualité."},{i:"media/couture-tgs.jpg",c:"Polo haute visibilité."},{i:"media/couture-sport.jpg",c:"Ensemble de sport : maillots, short et pantalon."},{i:"media/couture-fama.jpg",c:"Tenue de sport : maillot et pantalon."}]},
+ {id:"paquetage",t:"Paquetage",d:"",m:[{v:"media/sf-paquetage.mp4",p:"media/sf-paquetage.jpg",c:"Pliage et mise en sachet, commande par commande."}]},
+ {id:"livraison",t:"Livraison",d:"",m:[]},
+ {id:"atelier-ecole",t:"Atelier-école",d:"",m:[]}];
+const PLAY='<svg class="ply" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="rgba(24,60,49,.75)" stroke="#D4AD65" stroke-width="2" stroke-dasharray="5 3.5"/><path d="M23 18 L38 28 L23 38 Z" fill="#D4AD65"/></svg>';
+const svList=()=>{const A=ADM.sv||{};return [...SV_BASE.map(x=>({...x})),...(A.added||[])].map(x=>{const o=(A.ov||{})[x.id]||{};return {...x,t:o.t||x.t,d:o.d??x.d,hidden:!!o.hidden,deleted:!!o.deleted,m:[...(o.video?[{v:o.video,c:o.vcap||""}]:[]),...(o.photos||[]).map(p=>({i:p.u,c:p.c||""})),...x.m.filter((_,k)=>!(o.del||[]).includes(k))]}}).filter(x=>!x.hidden&&!x.deleted)};
+const svCount=m=>{const v=m.filter(x=>x.v).length,p=m.length-v,a=[];if(v)a.push(v+(v>1?" vidéos":" vidéo"));if(p)a.push(p+(p>1?" photos":" photo"));return a.join(" · ")};
+function svGrid(){$("svGrid").innerHTML=svList().map(d=>{const full=d.m.length>0;
+  const layers=d.m.map((x,k)=>x.v?`<video class="ly${k?"":" on"}" data-k="${k}" src="${esc(x.v)}" ${x.p?`poster="${esc(x.p)}"`:""} muted playsinline preload="metadata"></video>`:`<img class="ly${k?"":" on"}" data-k="${k}" src="${esc(x.i)}" alt="" loading="lazy">`).join("");
+  return `<${full?`button data-sv="${d.id}"`:"div"} class="svt${full?"":" vide"}"><div class="cv">${full?layers:"<i>Bientôt en images</i>"}${full?`<span class="bd">${svCount(d.m)}</span>${d.m.length>1?`<span class="dots">${d.m.map((_,k)=>`<b class="${k?"":"on"}"></b>`).join("")}</span>`:""}`:""}</div><div class="tx"><h3>${esc(d.t)}</h3>${d.d?`<p>${esc(d.d)}</p>`:""}</div></${full?"button":"div"}>`}).join("");
+  svAnim()}
+// Les cases défilent toutes seules quand elles sont à l'écran : photo 4 s, vidéo jusqu'au bout (sans son).
+let svIO=null;
+function svAnim(){
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;svIO&&svIO.disconnect();
+  svIO=new IntersectionObserver(es=>es.forEach(e=>{const cv=e.target;cv._vis=e.isIntersecting;if(e.isIntersecting)svStep(cv,false);else{clearTimeout(cv._t);cv.querySelectorAll("video").forEach(v=>v.pause())}}),{threshold:.5});
+  document.querySelectorAll("#svGrid .cv").forEach((cv,i)=>{cv._k=0;if(!cv.querySelector(".ly"))return;if(reduce&&!cv.querySelector("video.on"))return;cv._delay=i%3*700;svIO.observe(cv)});
+}
+function svStep(cv,advance){
+  clearTimeout(cv._t);const L=[...cv.querySelectorAll(".ly")],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;if(!L.length||!cv._vis)return;
+  if(advance&&L.length>1&&!reduce){const old=L[cv._k];old.classList.remove("on");if(old.tagName==="VIDEO")old.pause();cv._k=(cv._k+1)%L.length;L[cv._k].classList.add("on");cv.querySelectorAll(".dots b").forEach((b,j)=>b.classList.toggle("on",j===cv._k))}
+  const cur=L[cv._k];
+  if(cur.tagName==="VIDEO"){cur.currentTime=advance?0:cur.currentTime;const p=cur.play();if(p)p.catch(()=>{});cur.onended=()=>{if(L.length>1)svStep(cv,true);else{cur.currentTime=0;cur.play().catch(()=>{})}};cv._t=setTimeout(()=>L.length>1&&svStep(cv,true),20000)}
+  else if(L.length>1&&!reduce)cv._t=setTimeout(()=>svStep(cv,true),(advance?4000:4000+(cv._delay||0)));
+}
+function openSv(id){const d=svList().find(x=>x.id===id);if(!d)return;
+  $("sheetBox").innerHTML=`<div class="svm"><span class="ref">L'atelier en images</span><h3 id="pTitle">${esc(d.t)}</h3><p style="margin:0;color:#4A5A52">${esc(d.d||"")} <b style="color:var(--g)">${svCount(d.m)}</b></p><div class="mm">${d.m.map(x=>`<figure>${x.v?`<video src="${esc(x.v)}" ${x.p?`poster="${esc(x.p)}"`:""} controls muted playsinline preload="metadata"></video>`:`<img src="${esc(x.i)}" alt="${esc(x.c||d.t)}" loading="lazy">`}${x.c?`<figcaption>${esc(x.c)}</figcaption>`:""}</figure>`).join("")}</div>
+  <a class="btn" href="#devis" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Demander un devis</a></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");$("closeSheet").focus();
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.muted=v.dataset.u!=="1";v.play().catch(()=>{})}else v.pause()}),{threshold:.6});
+  $("sheetBox").querySelectorAll("video").forEach(v=>{v.muted=true;v.loop=true;v.addEventListener("volumechange",()=>{if(!v.muted)v.dataset.u="1"});io.observe(v)});
+  document.querySelectorAll("#svGrid video").forEach(v=>v.pause())}
+
+// Vidéo de présentation de l'atelier : en tête de la rubrique Atelier, et un seul bouton sur l'accueil (section savoir-faire).
+function atelierVideo(){const u=CONFIG.atelierVideo;$("aVid").hidden=!u;$("vBtn").hidden=!u;if(!u)return;
+  const v=$("aVidEl");if(v.getAttribute("src")!==u){v.src=u;v.onloadedmetadata=()=>{const d=Math.round(v.duration);if(d)$("vDur").textContent="· "+Math.floor(d/60)+" min "+String(d%60).padStart(2,"0")}}}
+function openAtelierVideo(){$("sheetBox").innerHTML=`<div class="svm"><span class="ref">L'atelier MBC</span><h3 id="pTitle">L'atelier de fond en comble</h3><div class="avbox"><video src="${esc(CONFIG.atelierVideo)}" controls autoplay playsinline></video></div><a class="btn" href="#devis" style="background:var(--g);border-color:var(--g);color:var(--cream);justify-self:start">Demander un devis</a></div><button class="x" id="closeSheet" aria-label="Fermer">×</button>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");document.querySelectorAll("#svGrid video").forEach(v=>v.pause())}
+let curView="accueil";
+const VIEWS=["accueil","boutique","realisations","atelier","admin"];
+function route(){
+  let h=location.hash.slice(1),v=h.split("-")[0];
+  const wantDevis=v==="devis";if(wantDevis)v="boutique";
+  if(v==="admin")v="accueil";if(window.MBC_MODE==="admin")v="admin"; // adresse privée de l'administration : …#gestion
+  if(!VIEWS.includes(v))v="accueil";
+  if(v==="boutique"){const r=h.slice(9);if(RAYONS.some(x=>x.id===r&&!x.hidden)){cur=r;aisles();grid()}}
+  document.querySelectorAll(".view").forEach(s=>s.hidden=s.dataset.view!==v);
+  curView=v;packBar();seams();document.body.classList.toggle("inadmin",v==="admin");if(v==="admin")admin();
+  document.querySelectorAll("nav a").forEach(a=>{const on=a.getAttribute("href").slice(1)===v;on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+  closeAll();scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0));
+  if(wantDevis)openDevis();
+}
+addEventListener("hashchange",route);
+// Accès discret à l'administration : toucher 5 fois de suite « © MBC » en bas de page.
+{let n=0,tm;const c=document.getElementById("cpy");if(c)c.addEventListener("click",()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,2500);if(n>=5){n=0;location.href="gestion/"}})}
+aisles();grid();gal();chips();promoPacks();devisToast();avisPublic();realBg();dam();svGrid();atelierVideo();logos();stars();save();route();heroVideo();
+}
+</script>
+
+</body>
+</html>
